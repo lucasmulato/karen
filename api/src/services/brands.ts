@@ -55,6 +55,25 @@ export function brandConfig(value: unknown): BrandConfig {
   return { ...DEFAULTS[id] };
 }
 
+/** Fail before drafting if a placeholder would reach a prospect message. */
+export function assertDraftContext(ctx: {
+  operatorName: string;
+  exampleLink: string;
+}): void {
+  for (const key of ["operatorName", "exampleLink"] as const) {
+    const value = ctx[key]?.trim();
+    if (!value || /^\[.*\]$/.test(value)) {
+      throw new Error(`Configure ${key} antes de gerar rascunhos.`);
+    }
+  }
+}
+
+export function requireBrandDraftConfig(brand: unknown): BrandConfig {
+  const cfg = brandConfig(brand);
+  assertDraftContext(cfg);
+  return cfg;
+}
+
 /** Brands a session may see. Marketing is scoped to Climara only. */
 export function brandsForRole(role: Role | undefined, allowed?: string[]): Brand[] {
   const explicit = (allowed ?? []).filter(isBrand);

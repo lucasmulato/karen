@@ -7,7 +7,9 @@ import { dirname } from "node:path";
 
 const DEFAULT_LEDGER =
   process.env.KAREN_CONSENT_LEDGER ??
-  "/home/admin/karen/api/data/consent-leger.jsonl";
+  "/home/admin/karen/api/data/consent-ledger.jsonl";
+// Older installs used a misspelled filename; keep reading it for compatibility.
+const LEGACY_LEDGER = "/home/admin/karen/api/data/consent-leger.jsonl";
 
 export type ConsentStatus = "pending" | "approved" | "opt_out" | "suppressed";
 
@@ -27,15 +29,22 @@ function pathFor(filePath?: string): string {
 }
 
 async function readAll(filePath?: string): Promise<ConsentEntry[]> {
-  try {
-    const text = await readFile(pathFor(filePath), "utf8");
-    return text
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => JSON.parse(line) as ConsentEntry);
-  } catch {
-    return [];
+  const paths = filePath ? [filePath] : [DEFAULT_LEDGER, LEGACY_LEDGER];
+  const entries: ConsentEntry[] = [];
+  for (const path of paths) {
+    try {
+      const text = await readFile(path, "utf8");
+      entries.push(
+        ...text
+          .split(/\r?\n/)
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as ConsentEntry)
+      );
+    } catch {
+      // Missing or unreadable ledger: keep the other source.
+    }
   }
+  return entries.sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /** Appends one immutable event. Never edits an existing line. */

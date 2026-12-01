@@ -6,8 +6,10 @@
 import type { Client } from "pg";
 import type { LeadQuery, ScrapedPlace } from "./apify.js";
 import type { LeadProvider } from "./providers.js";
-import { draftFor, type DraftContext, type OutreachDraft } from "../templates/outreach.js";
-import { isBrand, type Brand } from "./brands.js";
+import { draftFor, type OutreachDraft } from "../templates/outreach.js";
+import { isBrand, requireBrandDraftConfig, type Brand } from "./brands.js";
+import { isOptedOut } from "./consent.js";
+import { appendConsent } from "./consent.js";
 import { normalizePhone } from "./phone.js";
 
 export interface LeadRow {
@@ -74,8 +76,7 @@ function mapRow(row: any): LeadRow {
 export class LeadService {
   constructor(
     private readonly client: Client,
-    private readonly provider: LeadProvider | null,
-    private readonly ctx: DraftContext
+    private readonly provider: LeadProvider | null
   ) {}
 
   get configured(): boolean {
@@ -96,6 +97,8 @@ export class LeadService {
         "Leads are disabled: set LEAD_PROVIDER=osm (or apify with APIFY_TOKEN)."
       );
     }
+    const brandId: Brand = isBrand(brand) ? brand : "karen";
+    const draftConfig = requireBrandDraftConfig(brandId);
     const result = await this.provider.findPlaces(query);
     const leads: LeadRow[] = [];
     let added = 0;
@@ -109,12 +112,15 @@ export class LeadService {
       );
       if (existing.rowCount) {
         const row = mapRow(existing.rows[0]);
-        if (row.suppressed) suppressed++;
-        else deduped++;
+        if (row.suppressed || (await isOptedOut(row.id))) {
+          suppressed++;
+          continue;
+        }
+        deduped++;
         leads.push(row);
         continue;
       }
-      const draft = draftFor(place, this.ctx);
+      const draft = draftFor(place, draftConfig);
       const inserted = await this.client.query(
         `INSERT INTO leads
           (brand, place_id, title, phone, address, neighborhood, city, category,
@@ -123,7 +129,7 @@ export class LeadService {
          ON CONFLICT (place_id) DO NOTHING
          RETURNING ${COLUMNS}`,
         [
-          isBrand(brand) ? brand : "karen",
+          brandId,
           place.placeId,
           place.title,
           place.phone,
@@ -176,7 +182,17 @@ export class LeadService {
       `UPDATE leads SET suppressed = TRUE WHERE id = $1::uuid RETURNING ${COLUMNS}`,
       [id]
     );
-    return res.rowCount ? mapRow(res.rows[0]) : null;
+    if (!res.rowCount) return null;
+    await appendConsent({
+      leadId: id,
+      status: "opt_out",
+      source: "KAREN API / supressão manual",
+      channel: "whatsapp",
+      basis: "dados públicos do negócio",
+      actor: "operator",
+      note: "Pedido de não contato registrado pela interface.",
+    });
+    return mapRow(res.rows[0]);
   }
 
   /** Marks a lead as engaged after a human-approved WhatsApp export match. */

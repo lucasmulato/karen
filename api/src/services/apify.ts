@@ -16,8 +16,6 @@ export interface ApifyConfig {
   token: string;
   maxPlaces: number;
   websiteFilter: "allPlaces" | "placesWithWebsite" | "placesWithoutWebsite";
-  operatorName: string;
-  exampleLink: string;
 }
 
 export function apifyConfigFromEnv(): ApifyConfig | null {
@@ -34,9 +32,6 @@ export function apifyConfigFromEnv(): ApifyConfig | null {
     )
       ? (process.env.APIFY_WEBSITE_FILTER as ApifyConfig["websiteFilter"])
       : "placesWithoutWebsite",
-    operatorName: process.env.OPERATOR_NAME?.trim() || "[Seu Nome]",
-    exampleLink:
-      process.env.KAREN_EXAMPLE_LINK?.trim() || "[LINK DO SEU CARDAPIFY DE EXEMPLO]",
   };
 }
 

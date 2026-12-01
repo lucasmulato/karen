@@ -92,11 +92,8 @@ const conversations = new ConversationService(client);
 const MAX_PLACES = Number(process.env.APIFY_MAX_PLACES ?? 50);
 const WEBSITE_FILTER = process.env.APIFY_WEBSITE_FILTER ?? "placesWithoutWebsite";
 const leadProvider = leadProviderFromEnv();
-const leads = new LeadService(client, leadProvider, {
-  operatorName: process.env.OPERATOR_NAME?.trim() || "[Seu Nome]",
-  exampleLink:
-    process.env.KAREN_EXAMPLE_LINK?.trim() || "[LINK DO SEU CARDAPIFY DE EXEMPLO]",
-});
+// Draft context is resolved per brand inside LeadService (karen vs climara).
+const leads = new LeadService(client, leadProvider);
 
 // Optional reasoning layer: only constructed when LLM_API_KEY is set.
 const agent = chatConfigFromEnv()
