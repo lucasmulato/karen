@@ -908,6 +908,8 @@ async function handleHttp(
     }
 
     if (req.method === "GET" && path === "/api/leads/estimate") {
+      const session = await auth.session(req);
+      if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
       const maxPlaces = Math.min(
         Math.max(Number(url.searchParams.get("maxPlaces") ?? MAX_PLACES), 1),
         200
