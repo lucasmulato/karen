@@ -67,6 +67,7 @@ services:
       - "3000:3000"
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/synapsevault
+      - HTTP_PORT=3000
       - LLM_API_KEY=${LLM_API_KEY:-local}
       # Draft: default to the internal llm-engine service. To keep using the
       # host llama.cpp, set LLM_BASE_URL=http://host.docker.internal:8080/v1
@@ -77,6 +78,28 @@ services:
       - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN:-}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-@cf/baai/bge-m3}
       - EMBEDDING_DIM=${EMBEDDING_DIM:-1024}
+      # Filesystem roots inside the container (host paths stay in env defaults).
+      - KAREN_REPO_ROOT=/app
+      - KAREN_DATA_DIR=/app/data
+      - KAREN_VAULT_DIR=/vault
+      - KAREN_MODELS_DIR=/models
+      - KAREN_SESSION_SECRET=${KAREN_SESSION_SECRET:-}
+      - KAREN_USERS_FILE=/app/data/karen-users.json
+      - KAREN_WEB_PASSWORD_FILE=/app/data/karen-web-password
+      # Lead engine — placeholders deliberately fail fast when unset.
+      - LEAD_PROVIDER=${LEAD_PROVIDER:-osm}
+      - OSM_OVERPASS_URL=${OSM_OVERPASS_URL:-https://overpass-api.de/api/interpreter}
+      - OSM_RADIUS_M=${OSM_RADIUS_M:-3000}
+      - APIFY_TOKEN=${APIFY_TOKEN:-}
+      - APIFY_MAX_PLACES=${APIFY_MAX_PLACES:-50}
+      - APIFY_WEBSITE_FILTER=${APIFY_WEBSITE_FILTER:-placesWithoutWebsite}
+      - OPERATOR_NAME=${OPERATOR_NAME:-}
+      - CLIMARA_OPERATOR_NAME=${CLIMARA_OPERATOR_NAME:-}
+      - KAREN_EXAMPLE_LINK=${KAREN_EXAMPLE_LINK:-}
+      - CLIMARA_EXAMPLE_LINK=${CLIMARA_EXAMPLE_LINK:-}
+    volumes:
+      - ./api/data:/app/data
+      - ${KAREN_VAULT_DIR_HOST:-/home/admin/models/karen-vault}:/vault:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -90,6 +113,8 @@ services:
     container_name: synapse-vault-ui
     ports:
       - "5173:5173"
+    environment:
+      - VITE_API_PROXY_TARGET=http://api:3000
     depends_on:
       - api
 

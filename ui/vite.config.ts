@@ -1,17 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+const API_PROXY_TARGET =
+  process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3000';
+
 // https://vite.dev/config/
 export default defineConfig({
   base: '/app/',
   plugins: [react()],
   server: {
-    // Proxy API calls to the SynapseVault gateway so the UI can use
-    // relative `/api/...` paths both in local dev and inside Docker
-    // (where "localhost" would point at the UI container itself).
+    // Local dev targets the host API; Docker sets VITE_API_PROXY_TARGET=http://api:3000.
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: API_PROXY_TARGET,
         changeOrigin: true,
       },
     },
