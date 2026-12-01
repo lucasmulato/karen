@@ -113,6 +113,7 @@ async function main() {
         category: row.type ?? row.class ?? null,
         rating: null,
         reviewsCount: null,
+        openingHours: extra.opening_hours ?? null,
         address: [address.road, address.house_number].filter(Boolean).join(", ") || null,
         neighborhood: address.suburb ?? address.neighbourhood ?? null,
         city: config.city,
