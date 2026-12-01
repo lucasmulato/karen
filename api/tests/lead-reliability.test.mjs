@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { normalizePhone, buildWaLink } from "../build/services/phone.js";
 import { CommandService } from "../build/services/commands.js";
 import { scoreLead } from "../build/services/lead-scoring.js";
 import { assertDraftContext } from "../build/services/brands.js";
 import { draftFor } from "../build/templates/outreach.js";
+import { optedOutIds } from "../build/services/consent.js";
 import { OsmService, osmConfigFromEnv } from "../build/services/osm.js";
 
 test("phone normalization matches the wa.me handoff rules", () => {
@@ -35,6 +39,20 @@ test("command approval never writes a plaintext token column", async () => {
   assert.ok(insert);
   assert.match(insert, /approval_token_hash/);
   assert.doesNotMatch(insert, /(?<!_)approval_token(?!_)/);
+});
+
+test("opted-out ids come from the latest event per lead", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "karen-consent-"));
+  const file = join(dir, "ledger.jsonl");
+  const entry = (leadId, status, at) =>
+    JSON.stringify({ leadId, status, source: "OSM", channel: "whatsapp", basis: "dados públicos", actor: "lucas", at });
+  await writeFile(
+    file,
+    [entry("a", "opt_out", "2026-01-01T00:00:00Z"), entry("b", "approved", "2026-01-02T00:00:00Z"), entry("b", "suppressed", "2026-01-03T00:00:00Z")].join("\n") + "\n",
+    "utf8"
+  );
+  const ids = await optedOutIds(file);
+  assert.deepEqual([...ids].sort(), ["a", "b"]);
 });
 
 test("draft context rejects placeholders before a message is created", () => {

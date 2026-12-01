@@ -8,8 +8,7 @@ import type { LeadQuery, ScrapedPlace } from "./apify.js";
 import type { LeadProvider } from "./providers.js";
 import { draftFor, type OutreachDraft } from "../templates/outreach.js";
 import { isBrand, requireBrandDraftConfig, type Brand } from "./brands.js";
-import { isOptedOut } from "./consent.js";
-import { appendConsent } from "./consent.js";
+import { appendConsent, optedOutIds } from "./consent.js";
 import { normalizePhone } from "./phone.js";
 
 export interface LeadRow {
@@ -99,6 +98,7 @@ export class LeadService {
     }
     const brandId: Brand = isBrand(brand) ? brand : "karen";
     const draftConfig = requireBrandDraftConfig(brandId);
+    const optedOut = await optedOutIds();
     const result = await this.provider.findPlaces(query);
     const leads: LeadRow[] = [];
     let added = 0;
@@ -112,7 +112,7 @@ export class LeadService {
       );
       if (existing.rowCount) {
         const row = mapRow(existing.rows[0]);
-        if (row.suppressed || (await isOptedOut(row.id))) {
+        if (row.suppressed || optedOut.has(row.id)) {
           suppressed++;
           continue;
         }

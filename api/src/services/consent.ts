@@ -81,3 +81,14 @@ export async function consentHistory(
   const entries = await readAll(filePath);
   return entries.filter((entry) => entry.leadId === leadId);
 }
+
+/** One read per scan instead of one read per lead. */
+export async function optedOutIds(filePath?: string): Promise<Set<string>> {
+  const latest = new Map<string, ConsentStatus>();
+  for (const entry of await readAll(filePath)) latest.set(entry.leadId, entry.status);
+  const ids = new Set<string>();
+  for (const [id, status] of latest) {
+    if (status === "opt_out" || status === "suppressed") ids.add(id);
+  }
+  return ids;
+}
