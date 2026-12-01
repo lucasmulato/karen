@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { normalizePhone, buildWaLink } from "../build/services/phone.js";
 import { CommandService } from "../build/services/commands.js";
 import { scoreLead } from "../build/services/lead-scoring.js";
+import { assertDraftContext } from "../build/services/brands.js";
+import { draftFor } from "../build/templates/outreach.js";
 
 test("phone normalization matches the wa.me handoff rules", () => {
   assert.equal(normalizePhone("(11) 98886-9469"), "5511988869469");
@@ -32,6 +34,47 @@ test("command approval never writes a plaintext token column", async () => {
   assert.ok(insert);
   assert.match(insert, /approval_token_hash/);
   assert.doesNotMatch(insert, /(?<!_)approval_token(?!_)/);
+});
+
+test("draft context rejects placeholders before a message is created", () => {
+  assert.throws(
+    () => assertDraftContext({ operatorName: "[Seu Nome]", exampleLink: "https://exemplo.example" }),
+    /operatorName/
+  );
+  assert.throws(
+    () => assertDraftContext({ operatorName: "Maria", exampleLink: "[LINK DA CLIMARA]" }),
+    /exampleLink/
+  );
+  assert.doesNotThrow(() =>
+    assertDraftContext({ operatorName: "Maria", exampleLink: "https://exemplo.example" })
+  );
+});
+
+test("first touch follows the outreach rules", () => {
+  const draft = draftFor(
+    {
+      title: "Padaria Central",
+      phone: null,
+      address: null,
+      neighborhood: "Centro",
+      city: "Jaraguá do Sul",
+      category: "bakery",
+      rating: null,
+      reviewsCount: null,
+      website: null,
+      placeId: "osm:node/1",
+      mapsUrl: null,
+      scrapedAt: "2026-01-01T00:00:00Z",
+    },
+    { operatorName: "Maria", exampleLink: "https://exemplo.example/previa" }
+  );
+  const words = draft.firstTouch.split(/\s+/).filter(Boolean);
+  assert.ok(words.length <= 60, `first touch has ${words.length} words`);
+  assert.doesNotMatch(draft.firstTouch, /https?:\/\//);
+  assert.doesNotMatch(draft.firstTouch, /\d/);
+  assert.doesNotMatch(draft.firstTouch, /cardápio/i);
+  assert.doesNotMatch(draft.firstTouch, /grátis|gratuito/i);
+  assert.match(draft.followUp, /https:\/\/exemplo\.example\/previa/);
 });
 
 test("scoring recognizes common local business categories seen in OSM", () => {
