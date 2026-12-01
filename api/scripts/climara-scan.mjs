@@ -3,7 +3,8 @@
  * Manual Climara OSM scan (Fase 5 gap filler).
  * Reads public data only; no DB writes, no messages, no timers, no auth bypass.
  *
- *   node scripts/climara-scan.mjs --dry-run
+ *   node scripts/climara-scan.mjs --dry-run   # usa cache, não grava nada
+ *   node scripts/climara-scan.mjs --force     # ignora o cache e atualiza
  *   node scripts/climara-scan.mjs
  */
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -41,10 +42,22 @@ async function writeJson(path, value) {
 async function nominatim(params, pauseMs) {
   const url = new URL(NOMINATIM);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
-  await sleep(pauseMs);
-  const res = await fetch(url, { headers: { "User-Agent": UA } });
-  if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
-  return res.json();
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await sleep(pauseMs);
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": UA },
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      lastError = err;
+      if (attempt === 0) await sleep(1000);
+    }
+  }
+  throw lastError;
 }
 
 async function main() {
@@ -53,7 +66,7 @@ async function main() {
   const pauseMs = Math.ceil(60_000 / Math.max(1, Number(config.rateLimitPerMinute) || 4));
   const nowMs = Date.now();
   const cache = await readJson(CACHE, { at: null, entries: [] });
-  const force = FORCE || DRY;
+  const force = FORCE;
   const useCache = !force && !shouldRefresh(cache.at, nowMs, Number(config.overpassCacheMinutes) || 10);
   const checkedAt = new Date().toISOString();
 
