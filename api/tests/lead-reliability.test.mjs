@@ -6,6 +6,7 @@ import { CommandService } from "../build/services/commands.js";
 import { scoreLead } from "../build/services/lead-scoring.js";
 import { assertDraftContext } from "../build/services/brands.js";
 import { draftFor } from "../build/templates/outreach.js";
+import { OsmService, osmConfigFromEnv } from "../build/services/osm.js";
 
 test("phone normalization matches the wa.me handoff rules", () => {
   assert.equal(normalizePhone("(11) 98886-9469"), "5511988869469");
@@ -75,6 +76,57 @@ test("first touch follows the outreach rules", () => {
   assert.doesNotMatch(draft.firstTouch, /cardápio/i);
   assert.doesNotMatch(draft.firstTouch, /grátis|gratuito/i);
   assert.match(draft.followUp, /https:\/\/exemplo\.example\/previa/);
+});
+
+test("OSM discovery exposes opening hours to the shared scorer", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes("nominatim")) {
+      return {
+        ok: true,
+        json: async () => [{ lat: "-26.3", lon: "-48.9", display_name: "Jaraguá do Sul, SC" }],
+      };
+    }
+    if (target.includes("overpass")) {
+      return {
+        ok: true,
+        json: async () => ({
+          elements: [
+            {
+              type: "node",
+              id: 123,
+              lat: -26.3,
+              lon: -48.9,
+              tags: {
+                name: "Padaria Central",
+                phone: "+55 47 3333-4444",
+                amenity: "bakery",
+                opening_hours: "07:00-19:00",
+              },
+            },
+          ],
+        }),
+      };
+    }
+    throw new Error(`unexpected fetch: ${target}`);
+  };
+
+  try {
+    const provider = new OsmService(osmConfigFromEnv());
+    const result = await provider.findPlaces({
+      query: "padaria",
+      location: "Jaraguá do Sul, SC",
+      maxPlaces: 5,
+      website: "allPlaces",
+    });
+    assert.equal(result.places.length, 1);
+    assert.equal(result.places[0].openingHours, "07:00-19:00");
+    const scored = scoreLead(result.places[0]);
+    assert.ok(scored.reasons.some((r) => r.includes("horário de funcionamento")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("scoring recognizes common local business categories seen in OSM", () => {

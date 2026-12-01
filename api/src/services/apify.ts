@@ -53,6 +53,7 @@ export interface ScrapedPlace {
   rating: number | null;
   reviewsCount: number | null;
   website: string | null;
+  openingHours?: string | null;
   placeId: string;
   mapsUrl: string | null;
   scrapedAt: string;
@@ -154,6 +155,7 @@ export class ApifyService {
       reviewsCount:
         typeof item.reviewsCount === "number" ? item.reviewsCount : null,
       website: item.website || null,
+      openingHours: item.openingHours || null,
       placeId,
       mapsUrl: item.url || null,
       scrapedAt: item.scrapedAt || new Date().toISOString(),
