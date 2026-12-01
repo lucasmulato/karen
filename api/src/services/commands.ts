@@ -185,7 +185,6 @@ export interface CommandRun {
   stderr: string | null;
   duration_ms: number | null;
   approval_token_hash: string | null;
-  approval_token: string | null;
   created_at: string;
   finished_at: string | null;
 }
@@ -292,8 +291,8 @@ export class CommandService {
     const isRead = def.risk === "read";
     const token = isRead ? null : randomBytes(24).toString("hex");
     const inserted = await this.client.query(
-      `INSERT INTO command_runs (command_id, args, risk, decision, status, source, approval_token_hash, approval_token)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,NULL) RETURNING id`,
+      `INSERT INTO command_runs (command_id, args, risk, decision, status, source, approval_token_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
       [
         commandId,
         JSON.stringify(args),
@@ -322,10 +321,7 @@ export class CommandService {
     // Approval is session-gated at the proxy; token is optional backwards
     // compatibility. When present, verify against the stored hash.
     const valid = Boolean(
-      run &&
-        (!token ||
-          (run.approval_token_hash && run.approval_token_hash === hashToken(token)) ||
-          (run.approval_token && run.approval_token === token))
+      run && (!token || (run.approval_token_hash && run.approval_token_hash === hashToken(token)))
     );
     if (!valid) {
       return { status: "unauthorized", error: "Aprovação inválida ou expirada." };
@@ -333,7 +329,7 @@ export class CommandService {
     const def = this.find(run!.command_id);
     if (!def) return { status: "not_found", error: "Comando desconhecido." };
     await this.client.query(
-      `UPDATE command_runs SET decision = 'approved', status = 'running', approval_token_hash = NULL, approval_token = NULL WHERE id = $1::uuid`,
+      `UPDATE command_runs SET decision = 'approved', status = 'running', approval_token_hash = NULL WHERE id = $1::uuid`,
       [runId]
     );
     return this.execute(def, runId);
@@ -342,16 +338,13 @@ export class CommandService {
   async deny(runId: string, token?: string): Promise<CommandResult> {
     const run = await this.pending(runId);
     const valid = Boolean(
-      run &&
-        (!token ||
-          (run.approval_token_hash && run.approval_token_hash === hashToken(token)) ||
-          (run.approval_token && run.approval_token === token))
+      run && (!token || (run.approval_token_hash && run.approval_token_hash === hashToken(token)))
     );
     if (!valid) {
       return { status: "unauthorized", error: "Aprovação inválida ou expirada." };
     }
     await this.client.query(
-      `UPDATE command_runs SET decision = 'denied', status = 'denied', approval_token_hash = NULL, approval_token = NULL, finished_at = CURRENT_TIMESTAMP WHERE id = $1::uuid`,
+      `UPDATE command_runs SET decision = 'denied', status = 'denied', approval_token_hash = NULL, finished_at = CURRENT_TIMESTAMP WHERE id = $1::uuid`,
       [runId]
     );
     return { status: "denied", runId };
