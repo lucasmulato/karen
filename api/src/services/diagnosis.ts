@@ -13,16 +13,15 @@ import { resolve } from "node:path";
 import type { Client } from "pg";
 import { QueueService } from "./queue.js";
 import { GardenService } from "./garden.js";
+import { DATA_DIR as DATA, BACKUPS_DIR as BACKUPS } from "./paths.js";
 
 const UNAVAILABLE = "indisponível";
 const CACHE_MS = 60_000;
-const DATA = "/home/admin/karen/api/data";
 const TRIAGE = process.env.KAREN_TRIAGE_JSON ?? `${DATA}/eva-triage.json`;
 const AUDIT = process.env.KAREN_AUDIT_JSON ?? `${DATA}/dependency-audit.json`;
 const BENCH = `${DATA}/llama-bench.jsonl`;
 const UNIT = "/etc/systemd/system/karen-llama.service";
 const PUBLIC_HOST = process.env.KAREN_PUBLIC_HOST ?? "";
-const BACKUPS = "/home/admin/karen-backups";
 
 export interface DiagnosisReport {
   generated_at: string;

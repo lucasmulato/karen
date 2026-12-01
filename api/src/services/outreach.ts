@@ -6,10 +6,11 @@
 import { readFile, writeFile, rename } from "node:fs/promises";
 import type { Client } from "pg";
 import { buildWaLink, normalizePhone } from "./phone.js";
+import { DATA_DIR } from "./paths.js";
 
 export { buildWaLink, normalizePhone } from "./phone.js";
 
-const STATE = process.env.KAREN_OUTREACH_STATE ?? "/home/admin/karen/api/data/outreach-status.json";
+const STATE = process.env.KAREN_OUTREACH_STATE ?? `${DATA_DIR}/outreach-status.json`;
 
 export type OutreachStatus = "ready" | "copied" | "sent" | "dismissed";
 export const STATUSES: OutreachStatus[] = ["ready", "copied", "sent", "dismissed"];

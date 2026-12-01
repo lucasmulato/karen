@@ -5,10 +5,10 @@
  */
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { dirname } from "node:path";
+import { DATA_DIR } from "./paths.js";
 
 const DEFAULT_QUEUE =
-  process.env.KAREN_EXECUTIVE_QUEUE ??
-  "/home/admin/karen/api/data/executive-queue.json";
+  process.env.KAREN_EXECUTIVE_QUEUE ?? `${DATA_DIR}/executive-queue.json`;
 export const MAX_ITEMS = 7;
 
 export type QueueDecision = "approve" | "edit" | "skip";

@@ -7,13 +7,14 @@
  */
 import { readFile, access } from "node:fs/promises";
 import type { Client } from "pg";
+import { DATA_DIR, ENV_FILE as DEFAULT_ENV_FILE } from "./paths.js";
 
-const ENV_FILE = process.env.KAREN_ENV_FILE ?? "/home/admin/models/karen.env";
-const ACTIONS = process.env.KAREN_ACTION_ITEMS ?? "/home/admin/karen/api/data/action-items.json";
-const AUDIT = process.env.KAREN_AUDIT_JSON ?? "/home/admin/karen/api/data/dependency-audit.json";
-const CREDITS = process.env.KAREN_CREDIT_JSON ?? "/home/admin/karen/api/data/credit-recommendations.json";
-const TRIAGE = process.env.KAREN_TRIAGE_JSON ?? "/home/admin/karen/api/data/eva-triage.json";
-const RESOLVED = process.env.KAREN_RESOLVED_JSON ?? "/home/admin/karen/api/data/auto-resolved.json";
+const ENV_FILE = process.env.KAREN_ENV_FILE ?? DEFAULT_ENV_FILE;
+const ACTIONS = process.env.KAREN_ACTION_ITEMS ?? `${DATA_DIR}/action-items.json`;
+const AUDIT = process.env.KAREN_AUDIT_JSON ?? `${DATA_DIR}/dependency-audit.json`;
+const CREDITS = process.env.KAREN_CREDIT_JSON ?? `${DATA_DIR}/credit-recommendations.json`;
+const TRIAGE = process.env.KAREN_TRIAGE_JSON ?? `${DATA_DIR}/eva-triage.json`;
+const RESOLVED = process.env.KAREN_RESOLVED_JSON ?? `${DATA_DIR}/auto-resolved.json`;
 
 const KEY_LABELS: Record<string, string> = {
   CLOUDFLARE_API_TOKEN: "Embeddings semânticos",

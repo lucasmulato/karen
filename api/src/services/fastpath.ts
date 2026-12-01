@@ -7,8 +7,9 @@ import { join } from "node:path";
 import type { Client } from "pg";
 import { QueueService } from "./queue.js";
 import { DiagnosisService } from "./diagnosis.js";
+import { DATA_DIR, VAULT_DIR } from "./paths.js";
 
-const DATA = "/home/admin/karen/api/data";
+const DATA = DATA_DIR;
 export type Intent = "status" | "notes" | "self" | "queue" | "brief" | "cve" | "auth" | "leads" | "deadlines";
 
 const RULES: { intent: Intent; re: RegExp }[] = [
@@ -110,7 +111,7 @@ export async function fastPath(message: string, client: Client, diagnosis: Diagn
       return { intent, reply: `${res.rows[0]?.n ?? 0} mensagem(ns) pronta(s) para envio manual no painel Mensagens.` };
     }
     case "deadlines": {
-      const root = process.env.KAREN_VAULT_DIR || "/home/admin/models/karen-vault";
+      const root = process.env.KAREN_VAULT_DIR || VAULT_DIR;
       const found: { note: string; date: string; days_left: number }[] = [];
       async function walk(dir: string) {
         let entries;

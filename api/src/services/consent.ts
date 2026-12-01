@@ -4,12 +4,12 @@
  */
 import { readFile, appendFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { DATA_DIR } from "./paths.js";
 
 const DEFAULT_LEDGER =
-  process.env.KAREN_CONSENT_LEDGER ??
-  "/home/admin/karen/api/data/consent-ledger.jsonl";
+  process.env.KAREN_CONSENT_LEDGER ?? `${DATA_DIR}/consent-ledger.jsonl`;
 // Older installs used a misspelled filename; keep reading it for compatibility.
-const LEGACY_LEDGER = "/home/admin/karen/api/data/consent-leger.jsonl";
+const LEGACY_LEDGER = `${DATA_DIR}/consent-leger.jsonl`;
 
 export type ConsentStatus = "pending" | "approved" | "opt_out" | "suppressed";
 

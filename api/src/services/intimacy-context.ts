@@ -1,8 +1,9 @@
 /** Deterministic, cached context for the intimacy layer. No model calls. */
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { VAULT_DIR } from "./paths.js";
 
-const VAULT = process.env.KAREN_VAULT_DIR ?? "/home/admin/models/karen-vault";
+const VAULT = process.env.KAREN_VAULT_DIR ?? VAULT_DIR;
 const CACHE_MS = 60_000;
 let cache: { at: number; text: string } | null = null;
 

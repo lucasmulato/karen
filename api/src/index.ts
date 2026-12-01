@@ -49,6 +49,7 @@ import {
   type Brand,
   type Role,
 } from "./services/brands.js";
+import { DATA_DIR, MODELS_DIR } from "./services/paths.js";
 
 // 1. Database Connection
 const DATABASE_URL =
@@ -1127,7 +1128,7 @@ async function handleHttp(
         const report = JSON.parse(
           readFileSync(
             process.env.KAREN_CREDIT_JSON ??
-              "/home/admin/karen/api/data/credit-recommendations.json",
+              `${DATA_DIR}/credit-recommendations.json`,
             "utf8"
           )
         );
@@ -1515,7 +1516,10 @@ async function main() {
 
   // Bootstrap the first local user from the existing Basic-auth credential.
   try {
-    const basic = readFileSync("/home/admin/models/karen-web-password", "utf8");
+    const basic = readFileSync(
+      process.env.KAREN_WEB_PASSWORD_FILE ?? `${MODELS_DIR}/karen-web-password`,
+      "utf8"
+    );
     const password = basic.match(/^password:\s*(.+)$/m)?.[1]?.trim();
     if (password) await auth.ensureAdmin(password);
   } catch {

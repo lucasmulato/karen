@@ -13,10 +13,9 @@ import { dirname } from "node:path";
 import type { Client } from "pg";
 import { redactSecrets } from "./redact.js";
 import { brandConfig, isBrand, type Brand, type Role } from "./brands.js";
+import { DATA_DIR } from "./paths.js";
 
-const ACTIONS =
-  process.env.KAREN_ACTION_ITEMS ??
-  "/home/admin/karen/api/data/action-items.json";
+const ACTIONS = process.env.KAREN_ACTION_ITEMS ?? `${DATA_DIR}/action-items.json`;
 const MAX_TRANSCRIPT = 12_000;
 const PROMPT_VERSION = "v1";
 

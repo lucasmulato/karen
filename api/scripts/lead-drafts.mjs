@@ -10,8 +10,9 @@ import { resolve } from "node:path";
 import { Client } from "pg";
 import { draftFor } from "../build/templates/outreach.js";
 import { requireBrandDraftConfig } from "../build/services/brands.js";
+import { DATA_DIR } from "../build/services/paths.js";
 
-const REPORT = resolve("/home/admin/karen/api/data/lead-drafts.json");
+const REPORT = resolve(process.env.KAREN_LEAD_DRAFTS ?? `${DATA_DIR}/lead-drafts.json`);
 const DATABASE_URL =
   process.env.DATABASE_URL ||
   "postgresql://postgres:postgres@localhost:5432/synapsevault";

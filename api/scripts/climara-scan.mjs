@@ -12,13 +12,14 @@ import { dirname, join } from "node:path";
 import { scoreLead } from "../build/services/lead-scoring.js";
 import { renderLeadPreview } from "../build/services/lead-preview.js";
 import { leadKey, shouldRefresh } from "../build/services/scan-policy.js";
+import { DATA_DIR, VAULT_DIR } from "../build/services/paths.js";
 
 const ROOT = dirname(dirname(new URL(import.meta.url).pathname));
-const CONFIG = join(ROOT, "config", "climara-pipeline.json");
-const CACHE = process.env.KAREN_SCAN_CACHE ?? join(ROOT, "data", "climara-scan-cache.json");
-const OUTPUT = process.env.KAREN_SCAN_OUTPUT ?? join(ROOT, "data", "climara-scan.json");
+const CONFIG = process.env.KAREN_PIPELINE_CONFIG ?? join(ROOT, "config", "climara-pipeline.json");
+const CACHE = process.env.KAREN_SCAN_CACHE ?? join(DATA_DIR, "climara-scan-cache.json");
+const OUTPUT = process.env.KAREN_SCAN_OUTPUT ?? join(DATA_DIR, "climara-scan.json");
 const PREVIEWS = process.env.KAREN_SCAN_PREVIEWS ??
-  "/home/admin/models/karen-vault/drafts/previews";
+  join(VAULT_DIR, "drafts", "previews");
 const DRY = process.argv.includes("--dry-run");
 const FORCE = process.argv.includes("--force");
 const UA = "KAREN-SynapseVault/1.0 (local lead research)";
