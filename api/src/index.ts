@@ -37,7 +37,7 @@ import { PortalService } from "./services/portal.js";
 import { AuthService } from "./services/auth.js";
 import { DiagnosisService, formatDiagnosis } from "./services/diagnosis.js";
 import { BriefService } from "./services/brief.js";
-import { OutreachService, STATUSES } from "./services/outreach.js";
+import { OutreachService, STATUSES, normalizePhone } from "./services/outreach.js";
 import { fastPath } from "./services/fastpath.js";
 import { executiveQueue, MAX_ITEMS } from "./services/executive-queue.js";
 import { ConversationService } from "./services/conversation.js";
@@ -348,7 +348,13 @@ const noteWriteSchema = z.object({
 });
 
 const leadPhoneSchema = z.object({
-  phone: z.string().max(40).nullable(),
+  phone: z
+    .string()
+    .max(40)
+    .nullable()
+    .refine((value) => value === null || normalizePhone(value) !== null, {
+      message: "Telefone inválido. Use DDD + número com 10 ou 11 dígitos.",
+    }),
 });
 
 const canvasImportSchema = z.object({

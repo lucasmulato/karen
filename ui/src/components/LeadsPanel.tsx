@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { waLink } from '../lib/phone';
 import {
   Ban,
   Copy,
@@ -22,6 +23,7 @@ export interface Lead {
   id: string;
   title: string;
   phone: string | null;
+  address: string | null;
   neighborhood: string | null;
   city: string | null;
   category: string | null;
@@ -31,6 +33,7 @@ export interface Lead {
   maps_url: string | null;
   draft: Draft;
   suppressed: boolean;
+  status: string;
   created_at: string;
 }
 
@@ -71,11 +74,13 @@ function copy(text: string) {
 function toCsv(leads: Lead[]): string {
   const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const rows = [
-    ['nome', 'telefone', 'bairro', 'cidade', 'categoria', 'avaliacao', 'site', 'maps', 'modelo', 'sinal', 'firstTouch', 'followUp'].join(','),
+    ['id', 'nome', 'telefone', 'endereco', 'bairro', 'cidade', 'categoria', 'avaliacao', 'site', 'maps', 'modelo', 'sinal', 'firstTouch', 'followUp', 'status', 'suprimido', 'criado_em'].join(','),
     ...leads.map((l) =>
       [
+        l.id,
         l.title,
         l.phone,
+        l.address,
         l.neighborhood,
         l.city,
         l.category,
@@ -86,10 +91,14 @@ function toCsv(leads: Lead[]): string {
         l.draft.signal,
         l.draft.firstTouch,
         l.draft.followUp,
+        l.status,
+        l.suppressed ? 'sim' : 'nao',
+        l.created_at,
       ].map(esc).join(',')
     ),
   ];
-  return rows.join('\n');
+  // BOM keeps PT-BR accents readable when opened directly in Excel on Windows.
+  return `\uFEFF${rows.join('\r\n')}`;
 }
 
 interface LeadsPanelProps {
@@ -213,15 +222,11 @@ const LeadsPanel: React.FC<LeadsPanelProps> = ({ onSelectLead }) => {
   }
 
   function whatsappUrl(lead: Lead): string | null {
-    if (!lead.phone) return null;
-    let digits = lead.phone.replace(/\D/g, '');
-    if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
-    if (!digits) return null;
-    return `https://wa.me/${digits}?text=${encodeURIComponent(lead.draft.firstTouch)}`;
+    return waLink(lead.phone, lead.draft.firstTouch);
   }
 
   function mapsUrl(lead: Lead): string {
-    const q = [lead.title, lead.neighborhood, lead.city || 'Guarulhos'].filter(Boolean).join(', ');
+    const q = [lead.title, lead.neighborhood, lead.city].filter(Boolean).join(', ');
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   }
 
@@ -231,7 +236,7 @@ const LeadsPanel: React.FC<LeadsPanelProps> = ({ onSelectLead }) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'karen-leads.csv';
+    a.download = `karen-leads-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

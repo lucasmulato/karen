@@ -8,6 +8,7 @@ import type { LeadQuery, ScrapedPlace } from "./apify.js";
 import type { LeadProvider } from "./providers.js";
 import { draftFor, type DraftContext, type OutreachDraft } from "../templates/outreach.js";
 import { isBrand, type Brand } from "./brands.js";
+import { normalizePhone } from "./phone.js";
 
 export interface LeadRow {
   id: string;
@@ -195,9 +196,13 @@ export class LeadService {
   /** Manually verified phone number (OSM coverage is sparse in Brazil). */
   async setPhone(id: string, phone: string | null): Promise<LeadRow | null> {
     const clean = phone?.trim() || null;
+    const normalized = clean ? normalizePhone(clean) : null;
+    if (clean && !normalized) {
+      throw new Error("Telefone inválido. Use DDD + número com 10 ou 11 dígitos.");
+    }
     const res = await this.client.query(
       `UPDATE leads SET phone = $2 WHERE id = $1::uuid RETURNING ${COLUMNS}`,
-      [id, clean]
+      [id, normalized]
     );
     return res.rowCount ? mapRow(res.rows[0]) : null;
   }
