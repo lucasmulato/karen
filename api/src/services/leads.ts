@@ -105,13 +105,27 @@ export class LeadService {
     let deduped = 0;
     let suppressed = 0;
 
+    // Two roundtrips total, instead of one SELECT + one INSERT per place.
+    // No explicit transaction: the API uses a shared pg Client, and a single
+    // INSERT ... ON CONFLICT is already atomic.
+    const placeIds = result.places.map((place) => place.placeId);
+    const existing = placeIds.length
+      ? await this.client.query(
+          `SELECT ${COLUMNS} FROM leads WHERE place_id = ANY($1::text[])`,
+          [placeIds]
+        )
+      : { rows: [] as any[] };
+    const byPlaceId = new Map<string, LeadRow>(
+      existing.rows.map((row) => {
+        const lead = mapRow(row);
+        return [lead.place_id, lead] as const;
+      })
+    );
+
+    const toInsert: Record<string, unknown>[] = [];
     for (const place of result.places) {
-      const existing = await this.client.query(
-        `SELECT ${COLUMNS} FROM leads WHERE place_id = $1 LIMIT 1`,
-        [place.placeId]
-      );
-      if (existing.rowCount) {
-        const row = mapRow(existing.rows[0]);
+      const row = byPlaceId.get(place.placeId);
+      if (row) {
         if (row.suppressed || optedOut.has(row.id)) {
           suppressed++;
           continue;
@@ -120,32 +134,41 @@ export class LeadService {
         leads.push(row);
         continue;
       }
-      const draft = draftFor(place, draftConfig);
+      toInsert.push({
+        brand: brandId,
+        place_id: place.placeId,
+        title: place.title,
+        phone: place.phone,
+        address: place.address,
+        neighborhood: place.neighborhood,
+        city: place.city,
+        category: place.category,
+        rating: place.rating,
+        reviews_count: place.reviewsCount,
+        website: place.website,
+        maps_url: place.mapsUrl,
+        draft: draftFor(place, draftConfig),
+      });
+    }
+
+    if (toInsert.length) {
       const inserted = await this.client.query(
         `INSERT INTO leads
           (brand, place_id, title, phone, address, neighborhood, city, category,
            rating, reviews_count, website, maps_url, draft)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+         SELECT x.brand, x.place_id, x.title, x.phone, x.address, x.neighborhood,
+                x.city, x.category, x.rating, x.reviews_count, x.website, x.maps_url, x.draft
+         FROM jsonb_to_recordset($1::jsonb) AS x(
+           brand text, place_id text, title text, phone text, address text,
+           neighborhood text, city text, category text, rating numeric,
+           reviews_count integer, website text, maps_url text, draft jsonb
+         )
          ON CONFLICT (place_id) DO NOTHING
          RETURNING ${COLUMNS}`,
-        [
-          brandId,
-          place.placeId,
-          place.title,
-          place.phone,
-          place.address,
-          place.neighborhood,
-          place.city,
-          place.category,
-          place.rating,
-          place.reviewsCount,
-          place.website,
-          place.mapsUrl,
-          JSON.stringify(draft),
-        ]
+        [JSON.stringify(toInsert)]
       );
-      if (inserted.rowCount) {
-        leads.push(mapRow(inserted.rows[0]));
+      for (const row of inserted.rows) {
+        leads.push(mapRow(row));
         added++;
       }
     }
