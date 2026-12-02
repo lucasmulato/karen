@@ -202,6 +202,21 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           required: ["finding_id", "technique", "relation"],
         },
       },
+      {
+        name: "find_leads",
+        description:
+          "Find local business leads with the same provider as the UI. Drafts only; never sends a message.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            query: { type: "string" },
+            location: { type: "string" },
+            maxPlaces: { type: "number" },
+            brand: { type: "string", enum: [...BRANDS] },
+          },
+          required: ["query", "location"],
+        },
+      },
     ],
   };
 });
@@ -284,6 +299,46 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         });
         return {
           content: [{ type: "text", text: JSON.stringify({ technique: node, edge }) }],
+        };
+      }
+
+      case "find_leads": {
+        const parsed = scrapeLeadsSchema.safeParse(args ?? {});
+        if (!parsed.success) {
+          throw new Error(`Argumentos inválidos: ${z.prettifyError(parsed.error)}`);
+        }
+        if (!isBrand(parsed.data.brand ?? "karen")) {
+          throw new Error("Marca inválida. Use karen ou climara.");
+        }
+        const result = await leads.scrape(
+          {
+            query: parsed.data.query,
+            location: parsed.data.location,
+            maxPlaces: parsed.data.maxPlaces,
+            zoom: parsed.data.zoom,
+            website: parsed.data.website,
+          },
+          (parsed.data.brand ?? "karen") as Brand
+        );
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                found: result.found,
+                added: result.added,
+                deduped: result.deduped,
+                suppressed: result.suppressed,
+                leads: result.leads.map((lead) => ({
+                  id: lead.id,
+                  title: lead.title,
+                  phone: lead.phone,
+                  city: lead.city,
+                  firstTouch: lead.draft.firstTouch,
+                })),
+              }),
+            },
+          ],
         };
       }
 
@@ -405,6 +460,17 @@ function isRateLimited(ip: string): boolean {
     }
   }
   return bucket.count > RATE_LIMIT.max;
+}
+
+/** Behind the OpenResty proxy every socket has the same address; prefer forwarded headers. */
+function clientIp(req: http.IncomingMessage): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  const real = req.headers["x-real-ip"];
+  if (typeof real === "string" && real.trim()) return real.trim();
+  return req.socket.remoteAddress ?? "unknown";
 }
 
 function sendJson(res: http.ServerResponse, status: number, body: unknown) {
@@ -712,7 +778,7 @@ async function handleHttp(
     if (req.method === "POST" && path === "/api/conversations/ingest") {
       const session = await auth.session(req);
       if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -746,7 +812,7 @@ async function handleHttp(
     if (req.method === "POST" && /^\/api\/conversations\/[\da-f-]+\/decide$/i.test(path)) {
       const session = await auth.session(req);
       if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -816,7 +882,7 @@ async function handleHttp(
     }
 
     if (req.method === "POST" && path === "/api/embeddings/backfill") {
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -845,7 +911,7 @@ async function handleHttp(
     }
 
     if (req.method === "POST" && path === "/api/nodes") {
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -860,7 +926,7 @@ async function handleHttp(
     }
 
     if (req.method === "PATCH" && /^\/api\/nodes\/[\da-f-]+$/i.test(path)) {
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -880,7 +946,7 @@ async function handleHttp(
     }
 
     if (req.method === "POST" && path === "/api/edges") {
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -932,7 +998,7 @@ async function handleHttp(
     if (req.method === "POST" && path === "/api/leads/scrape") {
       const session = await auth.session(req);
       if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -997,7 +1063,7 @@ async function handleHttp(
       const id = path.split("/")[3];
       const session = await auth.session(req);
       if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -1073,7 +1139,7 @@ async function handleHttp(
     if (req.method === "POST" && /^\/api\/executive-queue\/[\w-]+\/decide$/.test(path)) {
       const session = await auth.session(req);
       if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -1243,7 +1309,7 @@ async function handleHttp(
     }
 
     if (req.method === "POST" && path === "/api/graph/canvas/import") {
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -1277,7 +1343,7 @@ async function handleHttp(
     }
 
     if (req.method === "POST" && path === "/api/commands/request") {
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -1316,7 +1382,7 @@ async function handleHttp(
     if (req.method === "POST" && path === "/api/voice/transcribe") {
       const session = await auth.session(req);
       if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -1402,7 +1468,7 @@ async function handleHttp(
     if (req.method === "POST" && path === "/api/voice/synthesize") {
       const session = await auth.session(req);
       if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
@@ -1466,7 +1532,7 @@ async function handleHttp(
     }
 
     if (req.method === "POST" && path === "/api/chat") {
-      if (isRateLimited(req.socket.remoteAddress ?? "unknown")) {
+      if (isRateLimited(clientIp(req))) {
         sendJson(res, 429, { error: "Too many requests" });
         return;
       }
