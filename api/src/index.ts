@@ -50,6 +50,7 @@ import {
   type Role,
 } from "./services/brands.js";
 import { DATA_DIR, MODELS_DIR } from "./services/paths.js";
+import { leadDefaults } from "./services/pipeline-config.js";
 
 // 1. Database Connection
 const DATABASE_URL =
@@ -1458,6 +1459,7 @@ async function handleHttp(
           provider: leads.providerName,
           websiteFilter: WEBSITE_FILTER,
           maxPlaces: MAX_PLACES,
+          defaults: leadDefaults(),
         },
       });
       return;
