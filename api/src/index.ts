@@ -37,7 +37,7 @@ import { PortalService } from "./services/portal.js";
 import { AuthService } from "./services/auth.js";
 import { DiagnosisService, formatDiagnosis } from "./services/diagnosis.js";
 import { BriefService } from "./services/brief.js";
-import { OutreachService, STATUSES } from "./services/outreach.js";
+import { OutreachService, STATUSES, normalizePhone } from "./services/outreach.js";
 import { fastPath } from "./services/fastpath.js";
 import { executiveQueue, MAX_ITEMS } from "./services/executive-queue.js";
 import { ConversationService } from "./services/conversation.js";
@@ -49,6 +49,7 @@ import {
   type Brand,
   type Role,
 } from "./services/brands.js";
+import { DATA_DIR, MODELS_DIR } from "./services/paths.js";
 
 // 1. Database Connection
 const DATABASE_URL =
@@ -92,11 +93,8 @@ const conversations = new ConversationService(client);
 const MAX_PLACES = Number(process.env.APIFY_MAX_PLACES ?? 50);
 const WEBSITE_FILTER = process.env.APIFY_WEBSITE_FILTER ?? "placesWithoutWebsite";
 const leadProvider = leadProviderFromEnv();
-const leads = new LeadService(client, leadProvider, {
-  operatorName: process.env.OPERATOR_NAME?.trim() || "[Seu Nome]",
-  exampleLink:
-    process.env.KAREN_EXAMPLE_LINK?.trim() || "[LINK DO SEU CARDAPIFY DE EXEMPLO]",
-});
+// Draft context is resolved per brand inside LeadService (karen vs climara).
+const leads = new LeadService(client, leadProvider);
 
 // Optional reasoning layer: only constructed when LLM_API_KEY is set.
 const agent = chatConfigFromEnv()
@@ -348,7 +346,13 @@ const noteWriteSchema = z.object({
 });
 
 const leadPhoneSchema = z.object({
-  phone: z.string().max(40).nullable(),
+  phone: z
+    .string()
+    .max(40)
+    .nullable()
+    .refine((value) => value === null || normalizePhone(value) !== null, {
+      message: "Telefone inválido. Use DDD + número com 10 ou 11 dígitos.",
+    }),
 });
 
 const canvasImportSchema = z.object({
@@ -908,6 +912,8 @@ async function handleHttp(
     }
 
     if (req.method === "GET" && path === "/api/leads/estimate") {
+      const session = await auth.session(req);
+      if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
       const maxPlaces = Math.min(
         Math.max(Number(url.searchParams.get("maxPlaces") ?? MAX_PLACES), 1),
         200
@@ -1122,7 +1128,7 @@ async function handleHttp(
         const report = JSON.parse(
           readFileSync(
             process.env.KAREN_CREDIT_JSON ??
-              "/home/admin/karen/api/data/credit-recommendations.json",
+              `${DATA_DIR}/credit-recommendations.json`,
             "utf8"
           )
         );
@@ -1510,7 +1516,10 @@ async function main() {
 
   // Bootstrap the first local user from the existing Basic-auth credential.
   try {
-    const basic = readFileSync("/home/admin/models/karen-web-password", "utf8");
+    const basic = readFileSync(
+      process.env.KAREN_WEB_PASSWORD_FILE ?? `${MODELS_DIR}/karen-web-password`,
+      "utf8"
+    );
     const password = basic.match(/^password:\s*(.+)$/m)?.[1]?.trim();
     if (password) await auth.ensureAdmin(password);
   } catch {

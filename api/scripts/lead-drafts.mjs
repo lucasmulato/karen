@@ -9,20 +9,18 @@ import { readFile, writeFile, rename } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Client } from "pg";
 import { draftFor } from "../build/templates/outreach.js";
+import { requireBrandDraftConfig } from "../build/services/brands.js";
+import { DATA_DIR } from "../build/services/paths.js";
 
-const REPORT = resolve("/home/admin/karen/api/data/lead-drafts.json");
+const REPORT = resolve(process.env.KAREN_LEAD_DRAFTS ?? `${DATA_DIR}/lead-drafts.json`);
 const DATABASE_URL =
   process.env.DATABASE_URL ||
   "postgresql://postgres:postgres@localhost:5432/synapsevault";
 const DRY = process.argv.includes("--dry-run");
 const MAX = 50;
-const COLUMNS = `id, title, neighborhood, city, category, rating, reviews_count, website, maps_url`;
+const COLUMNS = `id, brand, title, neighborhood, city, category, rating, reviews_count, website, maps_url`;
 
 async function main() {
-  const ctx = {
-    operatorName: process.env.OPERATOR_NAME?.trim() || "[Seu Nome]",
-    exampleLink: process.env.KAREN_EXAMPLE_LINK?.trim() || "[LINK DO SEU CARDAPIFY DE EXEMPLO]",
-  };
   const client = new Client({ connectionString: DATABASE_URL });
   await client.connect();
   const drafted = [];
@@ -45,7 +43,7 @@ async function main() {
         website: row.website,
         mapsUrl: row.maps_url,
       };
-      const draft = draftFor(place, ctx);
+      const draft = draftFor(place, requireBrandDraftConfig(row.brand));
       drafted.push({ id: row.id, title: row.title, model: draft.model, firstTouch: draft.firstTouch });
       if (!DRY) {
         await client.query("UPDATE leads SET draft = $1::jsonb WHERE id = $2::uuid", [

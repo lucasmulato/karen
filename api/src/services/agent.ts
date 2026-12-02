@@ -11,6 +11,7 @@ import { hasMutationIntent, isMutatingTool } from "./agent-guard.js";
 import { selfContext } from "./self-context.js";
 import { parseFeedback } from "./intimacy.js";
 import { intimacyContext } from "./intimacy-context.js";
+import { DATA_DIR, ENV_FILE } from "./paths.js";
 
 /**
  * Cyber second-brain reasoning layer.
@@ -744,7 +745,7 @@ export class GraphAgent {
       case "check_credits": {
         const path =
           process.env.KAREN_CREDIT_JSON ??
-          "/home/admin/karen/api/data/credit-recommendations.json";
+          `${DATA_DIR}/credit-recommendations.json`;
         let text: string;
         try {
           const data = JSON.parse(readFileSync(path, "utf8"));
@@ -760,7 +761,7 @@ export class GraphAgent {
         }
         try {
           const pending = readFileSync(
-            "/home/admin/karen/api/data/email-setup-pending.md",
+            `${DATA_DIR}/email-setup-pending.md`,
             "utf8"
           );
           return `${text}\n\nPENDÊNCIA DE E-MAIL:\n${pending.slice(0, 600)}`;
@@ -805,7 +806,7 @@ export class GraphAgent {
       case "opportunity_score": {
         const path =
           process.env.KAREN_CREDIT_JSON ??
-          "/home/admin/karen/api/data/credit-recommendations.json";
+          `${DATA_DIR}/credit-recommendations.json`;
         try {
           const data = JSON.parse(readFileSync(path, "utf8"));
           const gaps = (data.needs_profile ?? []).filter((n: any) => n.gap);
@@ -837,7 +838,7 @@ export class GraphAgent {
         let file = "";
         try {
           file = readFileSync(
-            process.env.KAREN_ENV_FILE ?? "/home/admin/models/karen.env",
+            process.env.KAREN_ENV_FILE ?? ENV_FILE,
             "utf8"
           );
         } catch { /* ignore */ }

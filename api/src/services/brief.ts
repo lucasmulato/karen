@@ -11,8 +11,7 @@ import type { DiagnosisService } from "./diagnosis.js";
 import { QueueService } from "./queue.js";
 import { OutreachService } from "./outreach.js";
 import { formatDiagnosis } from "./diagnosis.js";
-
-const DATA = "/home/admin/karen/api/data";
+import { DATA_DIR as DATA } from "./paths.js";
 
 export interface BriefReport {
   generated_at: string;

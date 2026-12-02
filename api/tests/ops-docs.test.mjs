@@ -23,7 +23,9 @@ test("funding tracker lists verified sources without invented deadlines", async 
     assert.ok(text.includes(name), name);
   }
   assert.match(text, /Fechado/);
-  assert.match(text, /2026-11-24/);
+  // The verification date moves as sources are rechecked; require a real date,
+  // not a specific one that goes stale on every refresh.
+  assert.match(text, /Fatos verificados nas páginas oficiais em \*\*\d{2}\/\d{2}\/\d{4}\*\*/);
 });
 
 test("application skeleton has question, milestones and honest budget", async () => {

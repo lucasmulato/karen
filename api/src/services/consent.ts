@@ -4,10 +4,12 @@
  */
 import { readFile, appendFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { DATA_DIR } from "./paths.js";
 
 const DEFAULT_LEDGER =
-  process.env.KAREN_CONSENT_LEDGER ??
-  "/home/admin/karen/api/data/consent-leger.jsonl";
+  process.env.KAREN_CONSENT_LEDGER ?? `${DATA_DIR}/consent-ledger.jsonl`;
+// Older installs used a misspelled filename; keep reading it for compatibility.
+const LEGACY_LEDGER = `${DATA_DIR}/consent-leger.jsonl`;
 
 export type ConsentStatus = "pending" | "approved" | "opt_out" | "suppressed";
 
@@ -27,15 +29,22 @@ function pathFor(filePath?: string): string {
 }
 
 async function readAll(filePath?: string): Promise<ConsentEntry[]> {
-  try {
-    const text = await readFile(pathFor(filePath), "utf8");
-    return text
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => JSON.parse(line) as ConsentEntry);
-  } catch {
-    return [];
+  const paths = filePath ? [filePath] : [DEFAULT_LEDGER, LEGACY_LEDGER];
+  const entries: ConsentEntry[] = [];
+  for (const path of paths) {
+    try {
+      const text = await readFile(path, "utf8");
+      entries.push(
+        ...text
+          .split(/\r?\n/)
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as ConsentEntry)
+      );
+    } catch {
+      // Missing or unreadable ledger: keep the other source.
+    }
   }
+  return entries.sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /** Appends one immutable event. Never edits an existing line. */
@@ -71,4 +80,15 @@ export async function consentHistory(
 ): Promise<ConsentEntry[]> {
   const entries = await readAll(filePath);
   return entries.filter((entry) => entry.leadId === leadId);
+}
+
+/** One read per scan instead of one read per lead. */
+export async function optedOutIds(filePath?: string): Promise<Set<string>> {
+  const latest = new Map<string, ConsentStatus>();
+  for (const entry of await readAll(filePath)) latest.set(entry.leadId, entry.status);
+  const ids = new Set<string>();
+  for (const [id, status] of latest) {
+    if (status === "opt_out" || status === "suppressed") ids.add(id);
+  }
+  return ids;
 }

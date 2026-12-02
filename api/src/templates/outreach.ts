@@ -1,7 +1,9 @@
 /**
- * The four proven WhatsApp templates, stored as data so the agent never
- * improvises the outreach rules. Each draft uses only real scraped signals;
- * the first touch never carries a link.
+ * Deterministic PT-BR outreach templates for the Climara pipeline.
+ *
+ * Rules (AGENTS.md): public business facts only, first touch with no link,
+ * no invented numbers/percentages/promises, short copy and an easy way to say
+ * no. Nothing here sends a message — drafts go to the human approval queue.
  */
 import type { ScrapedPlace } from "../services/apify.js";
 
@@ -16,6 +18,28 @@ export interface DraftContext {
   operatorName: string;
   exampleLink: string;
 }
+
+const CATEGORY_LABEL: Record<string, string> = {
+  clothes: "roupas",
+  health_food: "alimentação saudável",
+  restaurant: "restaurante",
+  restaurante: "restaurante",
+  cafe: "café",
+  bakery: "padaria",
+  bar: "bar",
+  pub: "bar",
+  pharmacy: "farmácia",
+  farmacia: "farmácia",
+  gym: "academia",
+  supermarket: "supermercado",
+  market: "mercado",
+  salon: "salão",
+  hotel: "hotel",
+  pousada: "pousada",
+  shop: "loja",
+  store: "loja",
+  loja: "loja",
+};
 
 function compactPlace(place: ScrapedPlace): string {
   return [place.neighborhood, place.city].filter(Boolean).join(", ");
@@ -33,14 +57,12 @@ function pickModel(place: ScrapedPlace): OutreachDraft["model"] {
 }
 
 function signalFor(place: ScrapedPlace): string {
-  if ((place.rating ?? 0) >= 4) {
-    return `suas avaliações (${place.rating!.toFixed(1)} estrelas${place.reviewsCount ? `, ${place.reviewsCount} avaliações` : ""})`;
+  if (place.rating != null || (place.reviewsCount ?? 0) > 0) {
+    return "as avaliações públicas de vocês";
   }
-  if ((place.reviewsCount ?? 0) >= 20) {
-    return `suas ${place.reviewsCount} avaliações no Google`;
-  }
-  if (place.category) return `a categoria ${place.category}`;
-  return "o perfil de vocês no Google Maps";
+  const label = CATEGORY_LABEL[(place.category ?? "").toLowerCase()];
+  if (label) return `a categoria ${label}`;
+  return "o perfil de vocês no mapa";
 }
 
 export function draftFor(place: ScrapedPlace, ctx: DraftContext): OutreachDraft {
@@ -48,42 +70,39 @@ export function draftFor(place: ScrapedPlace, ctx: DraftContext): OutreachDraft 
   const name = place.title;
   const local = compactPlace(place);
   const who = ctx.operatorName;
-  const first = `${name}`;
   const signal = signalFor(place);
   let firstTouch: string;
 
   if (model === "observador") {
     firstTouch = [
-      `Oi, equipe do ${first}! Tudo bom?`,
+      `Oi, equipe do ${name}! Tudo bom?`,
       "",
-      `Sou da região${local ? ` (${local})` : ""} e estava olhando o perfil de vocês. Vi ${signal}, mas notei que não têm um link de cardápio online para facilitar o pedido do cliente.`,
+      `Sou ${who}. Notei ${signal} e queria deixar uma ideia: uma página própria, com os dados públicos de vocês e o contato direto no WhatsApp.`,
       "",
-      `Desenvolvi um cardápio digital bem leve e rápido. Posso te mandar um exemplo de como ficaria o de vocês? Leva 1 minuto para ver.`,
+      "Posso preparar uma prévia para vocês darem uma olhada. Se não quiserem, é só dizer.",
     ].join("\n");
   } else if (model === "agilidade") {
     firstTouch = [
-      `Olá, tudo bem? Me chamo ${who}, sou da região${local ? ` (${local})` : ""}. Vi o ${first} aqui perto e queria te mandar uma ideia rápida.`,
+      `Olá! Me chamo ${who}, da região${local ? ` (${local})` : ""}. Vi o ${name} por aqui.`,
       "",
-      `Sei que no horário do almoço a correria é grande e atender muitos pedidos no WhatsApp pode gerar confusão ou demora. Estou ajudando restaurantes aqui por perto a organizarem os pedidos com um cardápio digital que o próprio cliente monta.`,
+      "Pensei numa página própria, leve no celular, para o cliente encontrar vocês e falar direto no WhatsApp sem procurar link.",
       "",
-      `Posso te mostrar um modelo rapidinho de como funciona? É só para vocês conhecerem, sem compromisso.`,
+      "Posso montar uma prévia com o nome e o endereço de vocês. Sem compromisso — se não fizer sentido, me avisem.",
     ].join("\n");
   } else {
     firstTouch = [
-      `Olá, tudo bem? Me chamo ${who}, sou desenvolvedor aqui da região${local ? ` (${local})` : ""}. Estava vendo o ${first} e queria te fazer uma sugestão rápida.`,
+      `Oi, equipe do ${name}! Tudo bom?`,
       "",
-      `Estou criando uma ferramenta simples de cardápio digital para ajudar restaurantes da região a receberem pedidos de forma mais organizada (sem aquele monte de mensagem solta no WhatsApp).`,
+      `Sou ${who}, da região${local ? ` (${local})` : ""}. Estava vendo ${signal} e queria sugerir uma página simples, própria de vocês, para o cliente encontrar o contato e falar no WhatsApp.`,
       "",
-      `Fiz um protótipo rápido e gratuito com o nome de vocês só para vocês verem como ficaria. Posso te enviar o link aqui sem compromisso para darem uma olhada?`,
+      "Se não fizer sentido, me avisa que eu não insisto.",
     ].join("\n");
   }
 
   const followUp = [
-    `Oi, ${first}! Imagino que a correria aí seja grande.`,
+    `Oi, ${name}! Só passando para deixar a prévia que comentei: ${ctx.exampleLink}`,
     "",
-    `Só passando para deixar o link do modelo que comentei, caso queiram dar uma olhada quando tiverem um tempinho: ${ctx.exampleLink}`,
-    "",
-    `Se fizer sentido para vocês, me avisem que explico como é simples de configurar. Um abraço!`,
+    "Se fizer sentido, me avisem e eu explico como funciona. Se não, tudo bem — obrigado pela atenção.",
   ].join("\n");
 
   return { model, signal, firstTouch, followUp };

@@ -16,8 +16,6 @@ export interface ApifyConfig {
   token: string;
   maxPlaces: number;
   websiteFilter: "allPlaces" | "placesWithWebsite" | "placesWithoutWebsite";
-  operatorName: string;
-  exampleLink: string;
 }
 
 export function apifyConfigFromEnv(): ApifyConfig | null {
@@ -34,9 +32,6 @@ export function apifyConfigFromEnv(): ApifyConfig | null {
     )
       ? (process.env.APIFY_WEBSITE_FILTER as ApifyConfig["websiteFilter"])
       : "placesWithoutWebsite",
-    operatorName: process.env.OPERATOR_NAME?.trim() || "[Seu Nome]",
-    exampleLink:
-      process.env.KAREN_EXAMPLE_LINK?.trim() || "[LINK DO SEU CARDAPIFY DE EXEMPLO]",
   };
 }
 
@@ -58,6 +53,7 @@ export interface ScrapedPlace {
   rating: number | null;
   reviewsCount: number | null;
   website: string | null;
+  openingHours?: string | null;
   placeId: string;
   mapsUrl: string | null;
   scrapedAt: string;
@@ -159,6 +155,7 @@ export class ApifyService {
       reviewsCount:
         typeof item.reviewsCount === "number" ? item.reviewsCount : null,
       website: item.website || null,
+      openingHours: item.openingHours || null,
       placeId,
       mapsUrl: item.url || null,
       scrapedAt: item.scrapedAt || new Date().toISOString(),

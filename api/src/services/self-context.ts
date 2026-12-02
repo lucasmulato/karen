@@ -4,8 +4,7 @@
  * never supplies these facts itself.
  */
 import { readFile } from "node:fs/promises";
-
-const DATA = "/home/admin/karen/api/data";
+import { DATA_DIR as DATA } from "./paths.js";
 const SELF = process.env.KAREN_SELF_JSON ?? `${DATA}/self-model.json`;
 const ABOUT = process.env.KAREN_ABOUT_JSON ?? `${DATA}/about-self.json`;
 const REFLECTION = process.env.KAREN_REFLECTION_JSON ?? `${DATA}/eva-reflection.json`;

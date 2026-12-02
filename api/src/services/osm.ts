@@ -146,6 +146,7 @@ export class OsmService {
       rating: null,
       reviewsCount: null,
       website,
+      openingHours: t.opening_hours || null,
       placeId: `osm:${type}/${id}`,
       mapsUrl: `https://www.openstreetmap.org/${type}/${id}`,
       scrapedAt: new Date().toISOString(),

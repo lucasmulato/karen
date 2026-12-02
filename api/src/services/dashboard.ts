@@ -6,10 +6,11 @@ import { readFile } from "node:fs/promises";
 import type { Client } from "pg";
 import type { VaultFsService } from "./vaultfs.js";
 import { QueueService } from "./queue.js";
+import { DATA_DIR } from "./paths.js";
 
-const ACTIONS = "/home/admin/karen/api/data/action-items.json";
-const AUDIT = "/home/admin/karen/api/data/dependency-audit.json";
-const TRIAGE = process.env.KAREN_TRIAGE_JSON ?? "/home/admin/karen/api/data/eva-triage.json";
+const ACTIONS = `${DATA_DIR}/action-items.json`;
+const AUDIT = `${DATA_DIR}/dependency-audit.json`;
+const TRIAGE = process.env.KAREN_TRIAGE_JSON ?? `${DATA_DIR}/eva-triage.json`;
 
 async function readJson(path: string): Promise<any | null> {
   try { return JSON.parse(await readFile(path, "utf8")); } catch { return null; }

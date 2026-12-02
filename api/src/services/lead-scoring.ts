@@ -23,8 +23,11 @@ export interface ScoreResult {
 }
 
 const FIT_CATEGORIES = [
-  "restaurant", "cafe", "bar", "shop", "store", "clinic", "dentist",
-  "pharmacy", "bakery", "salon", "loja", "comércio", "comercio",
+  "restaurant", "restaurante", "cafe", "bakery", "padaria", "bar", "pub",
+  "food", "health_food", "clothes", "shop", "store", "loja", "mercearia",
+  "supermarket", "market", "clinic", "dentist", "pharmacy", "farmacia",
+  "salon", "salao", "beauty", "beleza", "gym", "academia", "hotel",
+  "pousada", "pet", "veterin", "oficina", "auto", "comércio", "comercio",
   "serviço", "servico", "escritório", "escritorio",
 ];
 
@@ -57,8 +60,16 @@ export function scoreLead(input: ScoreInput): ScoreResult {
     add(5, "categoria fora do recorte principal");
   }
 
-  if ((input.rating ?? 0) >= 4) add(10, "avaliação pública positiva");
-  if ((input.reviewsCount ?? 0) >= 20) add(10, "volume de avaliações indica atividade");
+  if (input.rating != null) {
+    if (input.rating >= 4) add(10, "avaliação pública positiva");
+  } else {
+    reasons.push("+0 avaliação não informada pela fonte");
+  }
+  if (input.reviewsCount != null) {
+    if (input.reviewsCount >= 20) add(10, "volume de avaliações indica atividade");
+  } else {
+    reasons.push("+0 volume de avaliações não informado pela fonte");
+  }
   if (input.openingHours?.trim()) add(5, "horário de funcionamento público");
 
   const words = (input.title ?? "").trim().split(/\s+/).filter(Boolean);

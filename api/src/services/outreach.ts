@@ -5,8 +5,12 @@
  */
 import { readFile, writeFile, rename } from "node:fs/promises";
 import type { Client } from "pg";
+import { buildWaLink, normalizePhone } from "./phone.js";
+import { DATA_DIR } from "./paths.js";
 
-const STATE = process.env.KAREN_OUTREACH_STATE ?? "/home/admin/karen/api/data/outreach-status.json";
+export { buildWaLink, normalizePhone } from "./phone.js";
+
+const STATE = process.env.KAREN_OUTREACH_STATE ?? `${DATA_DIR}/outreach-status.json`;
 
 export type OutreachStatus = "ready" | "copied" | "sent" | "dismissed";
 export const STATUSES: OutreachStatus[] = ["ready", "copied", "sent", "dismissed"];
@@ -28,20 +32,6 @@ export interface OutreachItem {
 interface StateEntry {
   status: OutreachStatus;
   updated_at: string;
-}
-
-/** Brazil phone numbers: keep 55 + 10/11 digits, or omit for a chooser link. */
-export function normalizePhone(value: unknown): string | null {
-  const digits = String(value ?? "").replace(/\D/g, "");
-  if (/^55\d{10,11}$/.test(digits)) return digits;
-  if (/^[1-9]\d{9,10}$/.test(digits)) return `55${digits}`;
-  return null;
-}
-
-export function buildWaLink(phone: unknown, text: string): string {
-  const normalized = normalizePhone(phone);
-  const query = `text=${encodeURIComponent(String(text ?? ""))}`;
-  return normalized ? `https://wa.me/${normalized}?${query}` : `https://wa.me/?${query}`;
 }
 
 async function readState(): Promise<Record<string, StateEntry>> {

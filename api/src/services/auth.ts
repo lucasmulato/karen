@@ -9,11 +9,11 @@ import { readFile, writeFile, mkdir, chmod } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type http from "node:http";
 
-const USERS_FILE = resolve(
-  process.env.KAREN_USERS_FILE || "/home/admin/models/karen-users.json"
-);
+import { DATA_DIR, USERS_FILE as DEFAULT_USERS_FILE } from "./paths.js";
+
+const USERS_FILE = resolve(process.env.KAREN_USERS_FILE || DEFAULT_USERS_FILE);
 const FAILURES_FILE = resolve(
-  process.env.KAREN_AUTH_FAILURES || "/home/admin/karen/api/data/auth-failures.json"
+  process.env.KAREN_AUTH_FAILURES || `${DATA_DIR}/auth-failures.json`
 );
 import type { Brand, Role } from "./brands.js";
 

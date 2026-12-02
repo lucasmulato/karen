@@ -8,8 +8,9 @@
  */
 import { mkdir, readFile, writeFile, readdir, stat } from "node:fs/promises";
 import { dirname, extname, join, resolve, sep } from "node:path";
+import { VAULT_DIR } from "./paths.js";
 
-const DEFAULT_ROOT = "/home/admin/models/karen-vault";
+const DEFAULT_ROOT = VAULT_DIR;
 const ALLOWED_DIRS = new Set([
   "00 Inbox",
   "10 Projects",
