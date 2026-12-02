@@ -195,7 +195,7 @@ export class OsmService {
     } catch (err) {
       // Serve a recent result if Overpass is down — better than a hard fail.
       const stale = resultCache.get(cacheKey);
-      if (stale && Date.now() - (stale.expires - CACHE_TTL_MS) < 60 * 60_000) {
+      if (stale && Date.now() - (stale.expires - CACHE_TTL_MS) < 15 * 60_000) {
         return {
           places: stale.places,
           estimatedCostUsd: 0,

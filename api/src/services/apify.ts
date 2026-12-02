@@ -81,10 +81,14 @@ export class ApifyService {
   }
 
   private async api<T>(path: string, init?: RequestInit): Promise<T> {
-    const url = `${API_BASE}${path}${path.includes("?") ? "&" : "?"}token=${encodeURIComponent(this.config.token)}`;
-    const res = await fetch(url, {
+    // Bearer header instead of a token in the URL: proxies and logs never see it.
+    const res = await fetch(`${API_BASE}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.config.token}`,
+        ...(init?.headers ?? {}),
+      },
       signal: AbortSignal.timeout(120_000),
     });
     if (!res.ok) {
