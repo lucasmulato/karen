@@ -50,15 +50,17 @@ interface Status {
   configured: boolean;
   maxPlaces: number;
   websiteFilter: string;
+  defaults?: { query: string; location: string; maxPlaces: number };
 }
 
 const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
 
+// Initial values until /api/chat/status supplies the agreed pipeline config.
 const DEFAULTS = {
-  query: 'restaurante',
-  location: 'Guarulhos, SP',
-  maxPlaces: 20,
+  query: 'pequenos negócios locais',
+  location: 'Jaraguá do Sul, SC',
+  maxPlaces: 25,
 };
 
 function copy(text: string) {
@@ -122,13 +124,19 @@ const LeadsPanel: React.FC<LeadsPanelProps> = ({ onSelectLead }) => {
   useEffect(() => {
     fetch(`${API_BASE}/chat/status`)
       .then((r) => r.json())
-      .then((s) =>
+      .then((s) => {
+        const defaults = s.leads?.defaults;
+        if (defaults) {
+          setQuery(defaults.query);
+          setLocation(defaults.location);
+          setMaxPlaces(defaults.maxPlaces);
+        }
         setStatus({
           configured: s.leads?.configured === true,
           maxPlaces: s.leads?.maxPlaces ?? 50,
           websiteFilter: s.leads?.websiteFilter ?? 'placesWithoutWebsite',
-        })
-      )
+        });
+      })
       .catch(() => setStatus({ configured: false, maxPlaces: 50, websiteFilter: 'placesWithoutWebsite' }));
   }, []);
 

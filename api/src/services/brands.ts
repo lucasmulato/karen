@@ -19,7 +19,9 @@ export interface BrandConfig {
   voice: string;
 }
 
-const DEFAULTS: Record<Brand, BrandConfig> = {
+/** Read env at call time so config changes do not require a fresh import. */
+function defaults(): Record<Brand, BrandConfig> {
+  return {
   karen: {
     id: "karen",
     name: "KAREN",
@@ -44,7 +46,8 @@ const DEFAULTS: Record<Brand, BrandConfig> = {
     voice:
       "direta e acolhedora, sem jargão, sem greenwashing, português brasileiro, sem números ou promessa que não esteja no briefing",
   },
-};
+  };
+}
 
 export function isBrand(value: unknown): value is Brand {
   return typeof value === "string" && (BRANDS as readonly string[]).includes(value);
@@ -52,7 +55,7 @@ export function isBrand(value: unknown): value is Brand {
 
 export function brandConfig(value: unknown): BrandConfig {
   const id: Brand = isBrand(value) ? value : "karen";
-  return { ...DEFAULTS[id] };
+  return { ...defaults()[id] };
 }
 
 /** Fail before drafting if a placeholder would reach a prospect message. */

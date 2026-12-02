@@ -60,6 +60,7 @@ export class EmbeddingService {
         Authorization: `Bearer ${this.config.apiKey}`,
       },
       body: JSON.stringify({ model: this.config.model, input: safeInputs }),
+      signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) {
       const body = await res.text();

@@ -81,6 +81,7 @@ services:
       # Filesystem roots inside the container (host paths stay in env defaults).
       - KAREN_REPO_ROOT=/app
       - KAREN_DATA_DIR=/app/data
+      - KAREN_CONFIG_DIR=/app/config
       - KAREN_VAULT_DIR=/vault
       - KAREN_MODELS_DIR=/models
       - KAREN_SESSION_SECRET=${KAREN_SESSION_SECRET:-}
