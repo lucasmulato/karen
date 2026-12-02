@@ -896,6 +896,7 @@ export class GraphAgent {
         // Qwen3 thinks by default; disable it to keep answers short on CPU.
         chat_template_kwargs: { enable_thinking: false },
       }),
+      signal: AbortSignal.timeout(120_000),
     });
     if (!res.ok) {
       const body = await res.text();
