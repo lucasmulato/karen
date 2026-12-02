@@ -17,7 +17,12 @@ const FAILURES_FILE = resolve(
 );
 import type { Brand, Role } from "./brands.js";
 
-const SECRET = process.env.KAREN_SESSION_SECRET || "karen-dev-secret-change-me";
+const configuredSecret = process.env.KAREN_SESSION_SECRET?.trim();
+if (!configuredSecret && process.env.GROK_PROJECT_ID) {
+  throw new Error("KAREN_SESSION_SECRET é obrigatório no deploy.");
+}
+// Local-only fallback; deployed environments must set the env var above.
+const SECRET = configuredSecret || "karen-dev-secret-change-me";
 const COOKIE = "karen_session";
 const MAX_AGE = 7 * 24 * 60 * 60;
 const MFA_AGE = 5 * 60;
