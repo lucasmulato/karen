@@ -9,6 +9,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # The app defaults to /home/admin/... which is not writable on runners.
+      KAREN_REPO_ROOT: ${{ github.workspace }}
+      KAREN_CONFIG_DIR: ${{ github.workspace }}/api/config
+      KAREN_DATA_DIR: /tmp/karen-data
+      KAREN_VAULT_DIR: /tmp/karen-vault
+      KAREN_MODELS_DIR: /tmp/karen-models
     steps:
       - uses: actions/checkout@v4
 
