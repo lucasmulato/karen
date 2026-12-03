@@ -22,12 +22,15 @@ cleanup() {
 trap cleanup EXIT
 
 echo "[smoke] starting ephemeral postgres on :${DB_PORT}..."
-docker run -d --rm --name "$CONTAINER" \
+if ! docker run -d --rm --name "$CONTAINER" \
   -e POSTGRES_DB=synapsevault \
   -e POSTGRES_USER=postgres \
   -e POSTGRES_PASSWORD=postgres \
   -p "${DB_PORT}:5432" \
-  pgvector/pgvector:pg15 >/dev/null
+  pgvector/pgvector:pg15 >/tmp/smoke-docker.log 2>&1; then
+  echo "::error::smoke docker run failed: $(tr '\n' ' ' </tmp/smoke-docker.log | cut -c1-500)"
+  exit 1
+fi
 
 for i in $(seq 1 30); do
   if docker exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1; then break; fi
@@ -36,24 +39,32 @@ done
 
 echo "[smoke] applying schema..."
 schema_applied=0
+schema_error=""
 for i in $(seq 1 30); do
   if docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d synapsevault \
-    <"${SCRIPT_DIR}/schema.sql" >/dev/null 2>&1; then
+    <"${SCRIPT_DIR}/schema.sql" >/tmp/smoke-schema.log 2>&1; then
     schema_applied=1
     break
   fi
+  schema_error="$(tr '\n' ' ' </tmp/smoke-schema.log | cut -c1-500)"
   sleep 1
 done
-[[ "$schema_applied" == "1" ]] || { echo "[smoke] FAIL: could not apply schema"; exit 1; }
+[[ "$schema_applied" == "1" ]] || {
+  echo "::error::smoke schema apply failed: ${schema_error}"
+  exit 1
+}
 
 echo "[smoke] starting API on :${API_PORT}..."
 DATABASE_URL="postgresql://postgres:postgres@localhost:${DB_PORT}/synapsevault" \
-HTTP_PORT="$API_PORT" node "${SCRIPT_DIR}/../api/build/index.js" &
+HTTP_PORT="$API_PORT" node "${SCRIPT_DIR}/../api/build/index.js" >/tmp/smoke-api.log 2>&1 &
 API_PID=$!
 
 for i in $(seq 1 20); do
   if curl -fsS "${BASE}/api/health" >/dev/null 2>&1; then break; fi
-  if ! kill -0 "$API_PID" 2>/dev/null; then echo "[smoke] API died at startup"; exit 1; fi
+  if ! kill -0 "$API_PID" 2>/dev/null; then
+    echo "::error::smoke API died at startup: $(tr '\n' ' ' </tmp/smoke-api.log | cut -c1-500)"
+    exit 1
+  fi
   sleep 0.5
 done
 
