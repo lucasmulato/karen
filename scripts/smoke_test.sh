@@ -27,7 +27,7 @@ docker run -d --rm --name "$CONTAINER" \
   -e POSTGRES_USER=postgres \
   -e POSTGRES_PASSWORD=postgres \
   -p "${DB_PORT}:5432" \
-  docker.io/library/postgres:15-alpine >/dev/null
+  pgvector/pgvector:pg15 >/dev/null
 
 for i in $(seq 1 30); do
   if docker exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1; then break; fi
@@ -37,7 +37,7 @@ done
 echo "[smoke] applying schema..."
 schema_applied=0
 for i in $(seq 1 30); do
-  if docker exec -i "$CONTAINER" psql -U postgres -d synapsevault \
+  if docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d synapsevault \
     <"${SCRIPT_DIR}/schema.sql" >/dev/null 2>&1; then
     schema_applied=1
     break
