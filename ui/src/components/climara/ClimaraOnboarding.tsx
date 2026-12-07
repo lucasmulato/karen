@@ -1,35 +1,49 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, Copy, ShieldCheck } from 'lucide-react';
+import {
+  COPY_CONFIRMATION,
+  COPY_FALLBACK,
+  RESPONSE_TOOLTIP,
+  WELCOME_BANNER,
+} from '../../lib/climaraCopy';
+import { DEMO_LEADS, type DemoLead } from '../../lib/climaraDemoLeads';
 import { buildLocalDrafts, type ClimaraTone, type LocalDraft } from '../../lib/climaraDrafts';
 import { waLink } from '../../lib/phone';
 import { toast } from '../../toast';
 
-const COPY_OK = '✅ Texto copiado com segurança. Nenhum dado foi enviado para servidores externos.';
+type Stage = 'day' | 'lead' | 'drafts';
+
+const STEP: Record<Stage, number> = { day: 1, lead: 2, drafts: 3 };
 
 async function copyText(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
-    toast(COPY_OK);
+    toast(COPY_CONFIRMATION);
   } catch {
-    toast('Não deu para copiar sozinho. Selecione o texto e copie manualmente.');
+    toast(COPY_FALLBACK);
   }
 }
 
-/** Three-step, local-first onboarding. Value appears before any signup. */
+/** Three actions to value: open a lead, create a reply, copy it. No config screens. */
 const ClimaraOnboarding: React.FC = () => {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [businessName, setBusinessName] = useState('');
-  const [pastedMessage, setPastedMessage] = useState('');
+  const [stage, setStage] = useState<Stage>('day');
+  const [selected, setSelected] = useState<DemoLead | null>(null);
+  const [manualName, setManualName] = useState('');
   const [tone, setTone] = useState<ClimaraTone>('direto');
   const [drafts, setDrafts] = useState<LocalDraft[]>([]);
   const [discarded, setDiscarded] = useState<string[]>([]);
   const [ownPhone, setOwnPhone] = useState('');
 
-  function generate(nextTone: ClimaraTone = tone): void {
+  function generate(name: string, message: string, nextTone: ClimaraTone = tone): void {
     setTone(nextTone);
-    setDrafts(buildLocalDrafts({ businessName, pastedMessage, tone: nextTone }));
+    setDrafts(buildLocalDrafts({ businessName: name, pastedMessage: message, tone: nextTone }));
     setDiscarded([]);
-    setStep(2);
+    setStage('drafts');
+  }
+
+  function openLead(lead: DemoLead): void {
+    setSelected(lead);
+    setStage('lead');
   }
 
   const first = drafts.find((draft) => draft.id === 'first');
@@ -38,59 +52,92 @@ const ClimaraOnboarding: React.FC = () => {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between border-b border-hud-line px-4 py-2">
-        <span className="hud-label">Passo {step} de 3</span>
+        <span className="hud-label">Passo {STEP[stage]} de 3</span>
         <span className="text-[11px] text-hud-muted">menos de 5 minutos · sem cartão</span>
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 hud-scroll">
+        <p role="status" className="rounded-lg border border-hud-line bg-hud-raised p-3 text-[12px] leading-relaxed text-hud-text">
+          {WELCOME_BANNER}
+        </p>
         <p className="flex items-center gap-1.5 text-[11px] text-hud-success">
-          <ShieldCheck size={13} /> O que você escrever fica só nesta tela.
+          <ShieldCheck size={13} /> Seus dados ficam aqui. Nada é salvo em servidor.
         </p>
 
-        {step === 1 && (
-          <section className="hud-card space-y-3">
-            <h2 className="text-base font-medium text-hud-text">Quem é você?</h2>
-            <p className="text-xs text-hud-muted">O nome da empresa é suficiente. O CNPJ é opcional.</p>
-            <label className="block space-y-1">
-              <span className="hud-label">Nome da empresa</span>
+        {stage === 'day' && (
+          <section className="space-y-2">
+            <h2 className="text-base font-medium text-hud-text">Seu dia</h2>
+            <p className="text-xs text-hud-muted">Escolha um contato de exemplo para ver como funciona.</p>
+            {DEMO_LEADS.map((lead) => (
+              <article key={lead.id} className="hud-card space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-hud-text">{lead.name}</p>
+                  <span className="hud-badge">{lead.tag}</span>
+                </div>
+                <p className="line-clamp-2 text-[12px] text-slate-300">{lead.message}</p>
+                <button type="button" onClick={() => openLead(lead)} className="hud-btn-primary">
+                  Ver contato <ArrowRight size={12} />
+                </button>
+              </article>
+            ))}
+            <div className="hud-card space-y-2">
+              <p className="hud-label">Ou comece com sua empresa</p>
               <input
                 className="hud-input"
-                value={businessName}
-                onChange={(event) => setBusinessName(event.target.value)}
-                placeholder="Ex.: Solar do Sul"
+                value={manualName}
+                onChange={(event) => setManualName(event.target.value)}
+                placeholder="Nome da empresa (opcional)"
                 aria-label="Nome da empresa"
               />
-            </label>
-            <label className="block space-y-1">
-              <span className="hud-label">Cole uma mensagem que recebeu (opcional)</span>
-              <textarea
-                className="hud-input min-h-20 resize-y"
-                value={pastedMessage}
-                onChange={(event) => setPastedMessage(event.target.value)}
-                placeholder="Ex.: Oi, quanto custa para instalar?"
-                aria-label="Mensagem recebida"
-              />
-            </label>
+              <button
+                type="button"
+                onClick={() => generate(manualName.trim() || 'sua empresa', '')}
+                className="hud-btn"
+              >
+                Usar meus dados
+              </button>
+            </div>
+          </section>
+        )}
+
+        {stage === 'lead' && selected && (
+          <section className="hud-card space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-medium text-hud-text">{selected.name}</h2>
+              <span className="hud-badge">{selected.tag}</span>
+            </div>
+            <p className="hud-label">Mensagem recebida</p>
+            <pre className="whitespace-pre-wrap rounded bg-hud-bg p-3 text-[12px] leading-relaxed text-slate-200">
+              {selected.message}
+            </pre>
             <button
               type="button"
-              onClick={() => generate()}
+              title={RESPONSE_TOOLTIP}
+              onClick={() => generate(selected.business, selected.message)}
               className="hud-btn-primary h-11 w-full justify-center text-sm"
             >
-              Ver meus 3 textos <ArrowRight size={14} />
+              Criar resposta <ArrowRight size={14} />
+            </button>
+            <p className="text-[11px] leading-relaxed text-hud-muted">{RESPONSE_TOOLTIP}</p>
+            <button type="button" onClick={() => setStage('day')} className="hud-btn">
+              Voltar
             </button>
           </section>
         )}
 
-        {step === 2 && (
+        {stage === 'drafts' && (
           <>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-medium text-hud-text">Prontos para você rever.</h2>
+              <h2 className="text-base font-medium text-hud-text">Temos três opções para você.</h2>
               <div className="flex gap-1.5" role="group" aria-label="Tom dos textos">
                 {(['direto', 'acolhedor'] as const).map((option) => (
                   <button
                     key={option}
                     type="button"
-                    onClick={() => generate(option)}
+                    onClick={() => {
+                      const name = selected?.business ?? (manualName.trim() || 'sua empresa');
+                      generate(name, selected?.message ?? '', option);
+                    }}
                     className={`hud-btn ${tone === option ? 'border-hud-cyan text-hud-cyan' : ''}`}
                   >
                     {option === 'direto' ? 'Mais direto' : 'Mais acolhedor'}
@@ -99,7 +146,7 @@ const ClimaraOnboarding: React.FC = () => {
               </div>
             </div>
 
-            {drafts.map((draft) => (
+            {drafts.map((draft) =>
               discarded.includes(draft.id) ? (
                 <div key={draft.id} className="hud-card flex items-center justify-between">
                   <span className="text-xs text-hud-muted">Texto descartado.</span>
@@ -118,7 +165,7 @@ const ClimaraOnboarding: React.FC = () => {
                     {draft.text}
                   </pre>
                   <div className="flex flex-wrap gap-1.5">
-                    <button type="button" onClick={() => copyText(draft.text)} className="hud-btn-primary">
+                    <button type="button" onClick={() => void copyText(draft.text)} className="hud-btn-primary">
                       <Copy size={12} /> Copiar
                     </button>
                     <button
@@ -131,32 +178,10 @@ const ClimaraOnboarding: React.FC = () => {
                   </div>
                 </article>
               )
-            ))}
+            )}
 
-            <button type="button" onClick={() => setStep(3)} className="hud-btn h-11 w-full justify-center text-sm">
-              Copiar e testar no meu WhatsApp <ArrowRight size={14} />
-            </button>
-          </>
-        )}
-
-        {step === 3 && (
-          <section className="hud-card space-y-3">
-            <h2 className="text-base font-medium text-hud-text">Copie e teste com calma.</h2>
-            <p className="text-xs text-hud-muted">
-              Escolha um texto acima, copie e cole onde quiser. Você decide o que enviar e quando.
-            </p>
-            <pre className="max-h-40 whitespace-pre-wrap overflow-auto rounded bg-hud-bg p-3 text-[12px] leading-relaxed text-slate-200">
-              {first?.text ?? ''}
-            </pre>
-            <button
-              type="button"
-              onClick={() => copyText(first?.text ?? '')}
-              className="hud-btn-primary h-11 w-full justify-center text-sm"
-            >
-              <Copy size={14} /> Copiar este texto
-            </button>
-            <div className="space-y-1 border-t border-hud-line pt-3">
-              <span className="hud-label">Testar comigo mesmo (opcional)</span>
+            <section className="hud-card space-y-2">
+              <p className="hud-label">Testar no meu WhatsApp (opcional)</p>
               <input
                 className="hud-input"
                 value={ownPhone}
@@ -165,15 +190,19 @@ const ClimaraOnboarding: React.FC = () => {
                 aria-label="Seu número para teste"
               />
               {testLink && (
-                <a className="hud-btn mt-1" href={testLink} target="_blank" rel="noopener noreferrer">
+                <a className="hud-btn" href={testLink} target="_blank" rel="noopener noreferrer">
                   <Check size={12} /> Abrir WhatsApp com o texto
                 </a>
               )}
               <p className="text-[11px] text-hud-muted">
-                Isso abre o WhatsApp com o texto já escrito. Ninguém envia nada por você.
+                Isso abre o WhatsApp com o texto escrito. Quem aperta enviar é você.
               </p>
-            </div>
-          </section>
+            </section>
+
+            <button type="button" onClick={() => setStage(selected ? 'lead' : 'day')} className="hud-btn">
+              Voltar
+            </button>
+          </>
         )}
       </div>
     </div>

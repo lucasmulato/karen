@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Copy, Mail, ShieldCheck } from 'lucide-react';
+import { COPY_CONFIRMATION, COPY_FALLBACK } from '../../lib/climaraCopy';
 import { toast } from '../../toast';
 
 const NOTICE = 'Este briefing não é salvo em servidores, é apenas um rascunho local para envio por e-mail.';
@@ -42,9 +43,9 @@ const SecureBriefingGenerator: React.FC = () => {
     if (!briefing) return;
     try {
       await navigator.clipboard.writeText(briefing.text);
-      toast('✅ Briefing copiado. Nada foi salvo em servidor.');
+      toast(COPY_CONFIRMATION);
     } catch {
-      toast('Não deu para copiar sozinho. Selecione o texto e copie manualmente.');
+      toast(COPY_FALLBACK);
     }
   }
 

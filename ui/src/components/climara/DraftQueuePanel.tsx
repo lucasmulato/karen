@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Ban, Check, Copy, ExternalLink, RefreshCw } from 'lucide-react';
+import { COPY_CONFIRMATION, COPY_FALLBACK } from '../../lib/climaraCopy';
 import { toast } from '../../toast';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
@@ -21,8 +22,6 @@ interface Queue {
   items: DraftItem[];
   counts: Record<Status, number>;
 }
-
-const COPY_OK = '✅ Texto copiado com segurança. Nenhum dado foi enviado para servidores externos.';
 
 /** Pending drafts: the human reads, edits and decides. Nothing is auto-sent. */
 const DraftQueuePanel: React.FC = () => {
@@ -63,9 +62,9 @@ const DraftQueuePanel: React.FC = () => {
   async function copy(item: DraftItem): Promise<void> {
     try {
       await navigator.clipboard.writeText(item.first_touch);
-      toast(COPY_OK);
+      toast(COPY_CONFIRMATION);
     } catch {
-      toast('Não deu para copiar sozinho. Selecione o texto e copie manualmente.');
+      toast(COPY_FALLBACK);
     }
     await setStatus(item, 'copied');
   }
