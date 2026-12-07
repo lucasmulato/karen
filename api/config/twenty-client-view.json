@@ -1,0 +1,106 @@
+{
+  "mode": "client",
+  "note": "Aplicado pelo operador antes da entrega. O cliente nunca configura Twenty, campos ou integrações.",
+  "objects": [
+    { "apiName": "People", "action": "rename", "label": "Contatos" },
+    { "apiName": "Companies", "action": "rename", "label": "Empresas" },
+    { "apiName": "Opportunities", "action": "rename", "label": "Propostas em andamento" },
+    { "apiName": "Tasks", "action": "rename", "label": "Lembretes" },
+    { "apiName": "Notes", "action": "rename", "label": "Anotações" },
+    { "apiName": "Timeline", "action": "rename", "label": "Histórico" }
+  ],
+  "hiddenObjects": [
+    "Attachments",
+    "Comments",
+    "Favorites",
+    "Calendar",
+    "Workflows",
+    "Webhooks",
+    "ApiKeys",
+    "Developers",
+    "DataModel",
+    "MembersAndPermissions",
+    "AdvancedSettings"
+  ],
+  "customObjects": [
+    { "apiName": "ProspectingRun", "action": "rename", "label": "Listas de contatos" },
+    { "apiName": "LeadOutreach", "action": "rename", "label": "Mensagens prontas" },
+    { "apiName": "ConsentLedger", "action": "hide", "label": null }
+  ],
+  "views": [
+    {
+      "object": "People",
+      "name": "Hoje",
+      "default": true,
+      "filter": "whatsappStatus = ready OR mensagem nova hoje",
+      "columns": ["name", "company", "phoneNormalized", "whatsappStatus", "lastAiDraft", "priority"]
+    },
+    {
+      "object": "People",
+      "name": "Para responder",
+      "default": false,
+      "filter": "texto sugerido aguardando decisão",
+      "columns": ["name", "company", "phoneNormalized", "lastAiDraft", "whatsappStatus"]
+    },
+    {
+      "object": "People",
+      "name": "Não contatar",
+      "default": false,
+      "filter": "suppressed = true",
+      "columns": ["name", "company", "phoneNormalized"]
+    }
+  ],
+  "hiddenViews": ["All", "RecentlyViewed", "MyTasks"],
+  "renamedFields": {
+    "People": [
+      { "apiName": "phoneNormalized", "label": "WhatsApp" },
+      { "apiName": "whatsappStatus", "label": "Situação" },
+      { "apiName": "privacyConsent", "label": "Como podemos falar" },
+      { "apiName": "lastAiDraft", "label": "Último texto sugerido" },
+      { "apiName": "suppressed", "label": "Não contatar" }
+    ],
+    "Company": [
+      { "apiName": "niche", "label": "Tipo de negócio" },
+      { "apiName": "leadSource", "label": "De onde veio" },
+      { "apiName": "leadScore", "label": "Prioridade" },
+      { "apiName": "companyStatus", "label": "Situação da empresa" },
+      { "apiName": "websiteStatus", "label": "Site" }
+    ]
+  },
+  "hiddenFields": {
+    "People": [
+      "id",
+      "sourceKey",
+      "approvalId",
+      "brand",
+      "createdAt",
+      "updatedAt",
+      "deletedAt",
+      "position",
+      "consentEvidence",
+      "guardrailResult",
+      "promptVersion",
+      "model",
+      "followUpCount",
+      "nextFollowUpAt",
+      "lastScanAt"
+    ],
+    "Company": [
+      "id",
+      "sourceKey",
+      "brand",
+      "cnae",
+      "consentEvidence",
+      "createdAt",
+      "updatedAt",
+      "deletedAt",
+      "position",
+      "lastScanAt"
+    ]
+  },
+  "displayRules": {
+    "leadScore": "mostrar apenas Alta / Média / Baixa; nunca o número 0-100",
+    "suppressed": "visível somente na view Não contatar",
+    "consentEvidence": "auditoria interna LGPD, nunca exibida ao cliente"
+  }
+}
