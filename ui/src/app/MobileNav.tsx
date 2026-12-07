@@ -1,5 +1,5 @@
 import React from 'react';
-import { ListChecks, MapPin, MessageSquare, Network, NotebookPen } from 'lucide-react';
+import { ListChecks, MapPin, MessageSquare, Network, NotebookPen, ShieldCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { TabKind } from '../store/workspaceStore';
 import { useWorkspace } from './providers/workspaceContext';
@@ -10,6 +10,7 @@ const ITEMS: { kind: TabKind; label: string; icon: LucideIcon }[] = [
   { kind: 'chat', label: 'Chat', icon: MessageSquare },
   { kind: 'queue', label: 'Fila', icon: ListChecks },
   { kind: 'leads', label: 'Leads', icon: MapPin },
+  { kind: 'climara', label: 'Climara', icon: ShieldCheck },
 ];
 
 const MobileNav: React.FC = () => {

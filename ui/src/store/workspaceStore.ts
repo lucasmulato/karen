@@ -15,6 +15,7 @@ export type TabKind =
   | 'chat'
   | 'leads'
   | 'outreach'
+  | 'climara'
   | 'conversations'
   | 'commands'
   | 'queue'
