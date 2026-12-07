@@ -41,6 +41,8 @@ import { OutreachService, STATUSES, normalizePhone } from "./services/outreach.j
 import { fastPath } from "./services/fastpath.js";
 import { executiveQueue, MAX_ITEMS } from "./services/executive-queue.js";
 import { ConversationService } from "./services/conversation.js";
+import { draftClimaraReply } from "./services/climara-conversations.js";
+import { generatePrivacyBriefing } from "./services/climara-briefing.js";
 import {
   brandsForRole,
   assertBrandAllowed,
@@ -835,6 +837,70 @@ async function handleHttp(
         sendJson(res, 200, { item });
       } catch (err: any) {
         sendJson(res, 403, { error: err.message });
+      }
+      return;
+    }
+
+    // Climara reply drafting: classification + on-brand draft. No delivery,
+    // no persistence. Marketing role is scoped to Climara only.
+    if (req.method === "POST" && path === "/api/climara-conversations/draft") {
+      const session = await auth.session(req);
+      if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
+      if (isRateLimited(clientIp(req))) {
+        sendJson(res, 429, { error: "Too many requests" });
+        return;
+      }
+      const parsed = z
+        .object({
+          text: z.string().min(1).max(4000),
+          phone: z.string().max(30).optional().nullable(),
+          leadId: z.string().regex(/^[0-9a-f-]{36}$/i).optional().nullable(),
+        })
+        .safeParse(await readBody(req));
+      if (!parsed.success) {
+        sendJson(res, 400, { error: z.prettifyError(parsed.error) });
+        return;
+      }
+      try {
+        assertBrandAllowed(session.role, session.brands, "climara");
+        sendJson(res, 200, await draftClimaraReply(parsed.data));
+      } catch (err: any) {
+        sendJson(res, /Sem acesso|Marca inválida/.test(err.message) ? 403 : 400, {
+          error: err.message,
+        });
+      }
+      return;
+    }
+
+    // Privacy-first briefing: local draft + mailto handoff. No server storage.
+    if (req.method === "POST" && path === "/api/climara-briefing") {
+      const session = await auth.session(req);
+      if (!session) { sendJson(res, 401, { error: "Não autenticado" }); return; }
+      if (isRateLimited(clientIp(req))) {
+        sendJson(res, 429, { error: "Too many requests" });
+        return;
+      }
+      const parsed = z
+        .object({
+          leadData: z.object({
+            name: z.string().min(1).max(120),
+            contact: z.string().max(200).optional().nullable(),
+            intent: z.enum(["site", "energia", "ambos"]).optional(),
+          }),
+          userNotes: z.string().max(4000).optional(),
+        })
+        .safeParse(await readBody(req));
+      if (!parsed.success) {
+        sendJson(res, 400, { error: z.prettifyError(parsed.error) });
+        return;
+      }
+      try {
+        assertBrandAllowed(session.role, session.brands, "climara");
+        sendJson(res, 200, generatePrivacyBriefing(parsed.data.leadData, parsed.data.userNotes));
+      } catch (err: any) {
+        sendJson(res, /Sem acesso|Marca inválida/.test(err.message) ? 403 : 400, {
+          error: err.message,
+        });
       }
       return;
     }
