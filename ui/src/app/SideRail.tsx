@@ -13,7 +13,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Send,
-  ShieldCheck,
   Sparkles,
   Terminal,
 } from 'lucide-react';
@@ -43,7 +42,6 @@ const GROUPS: { title: string; items: RailItem[] }[] = [
       { kind: 'leads', label: 'Leads', icon: MapPin },
       { kind: 'conversations', label: 'Conversas', icon: MessagesSquare },
       { kind: 'outreach', label: 'Mensagens', icon: Send },
-      { kind: 'climara', label: 'Climara', icon: ShieldCheck },
       { kind: 'commands', label: 'Comandos', icon: Terminal },
       { kind: 'eva', label: 'EVA', icon: Sparkles },
     ],

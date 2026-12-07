@@ -36,7 +36,6 @@ const CommandPaletteHost: React.FC = () => {
       { id: 'leads', label: 'Leads', hint: 'prospecção', group: 'Abrir', icon: PALETTE_ICONS.leads, run: () => openTab('leads') },
       { id: 'conversations', label: 'Conversas', hint: 'Climara', group: 'Abrir', icon: PALETTE_ICONS.chat, run: () => openTab('conversations') },
       { id: 'outreach', label: 'Mensagens prontas', hint: 'envio manual', group: 'Abrir', icon: PALETTE_ICONS.leads, run: () => openTab('outreach') },
-      { id: 'climara', label: 'Climara · começar', hint: '3 passos · sem cartão', group: 'Abrir', icon: PALETTE_ICONS.eva, run: () => openTab('climara') },
       { id: 'commands', label: 'Comandos', hint: 'allowlist', group: 'Abrir', icon: PALETTE_ICONS.commands, run: () => openTab('commands') },
       { id: 'eva', label: 'Painel EVA', hint: 'co-sócia', group: 'Abrir', icon: PALETTE_ICONS.eva, run: () => openTab('eva') },
       { id: 'mapa', label: 'Mapa de notas', group: 'Abrir', icon: PALETTE_ICONS.mapa, run: () => openTab('mapa') },

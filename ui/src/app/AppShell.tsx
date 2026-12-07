@@ -18,7 +18,7 @@ const Shell: React.FC = () => {
     if (deepLinked.current) return;
     deepLinked.current = true;
     const pane = new URLSearchParams(window.location.search).get('pane');
-    if (pane === 'commands' || pane === 'conversations' || pane === 'climara') openTab(pane);
+    if (pane === 'commands' || pane === 'conversations') openTab(pane);
   }, [openTab]);
 
   useEffect(() => {
