@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileQuestion } from 'lucide-react';
 import type { WorkspaceTab } from '../store/workspaceStore';
+import ClimaraWorkspace from '../components/climara/ClimaraWorkspace';
 import CommandPanel from '../components/CommandPanel';
 import ConversationsPanel from '../components/ConversationsPanel';
 import EvaPanel from '../components/EvaPanel';
@@ -71,6 +72,8 @@ const TabView: React.FC<{ tab: WorkspaceTab }> = ({ tab }) => {
           <OutreachPanel />
         </ToolTab>
       );
+    case 'climara':
+      return <ClimaraWorkspace />;
     case 'conversations':
       return (
         <ToolTab title="Conversas" subtitle="classificação · prompt · mensagem">

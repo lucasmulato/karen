@@ -12,6 +12,7 @@ export const TAB_LABELS: Record<TabKind, string> = {
   chat: 'Chat',
   leads: 'Leads',
   outreach: 'Mensagens',
+  climara: 'Climara',
   conversations: 'Conversas',
   commands: 'Comandos',
   queue: 'Fila executiva',
