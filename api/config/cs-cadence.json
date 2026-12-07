@@ -1,0 +1,41 @@
+{
+  "note": "Contato feito por pessoa (Lucas/CS), nunca pelo sistema. WhatsApp é sempre rascunho aprovado por humano. [X], [N], [M] e [Y] vêm de métricas reais; se faltarem, use o fallback.",
+  "touchpoints": [
+    {
+      "day": 1,
+      "channel": "email",
+      "template": "Seu sistema está no ar! Mandei um vídeo de 1 minuto mostrando como gerar seu primeiro rascunho. Se o vídeo não ajudar, me fala que eu explico por aqui mesmo.",
+      "fallback": null
+    },
+    {
+      "day": 3,
+      "channel": "whatsapp_draft",
+      "template": "Oi! Vi que você já testou um texto. Quer que eu ajuste o tom para soar mais como você fala? É só me dizer 'mais direto' ou 'mais acolhedor'.",
+      "fallback": null
+    },
+    {
+      "day": 7,
+      "channel": "email",
+      "template": "Vi que você cadastrou [X] contatos por aqui. Precisa de ajuda para ajustar os textos ou quer que eu importe sua lista de uma vez?",
+      "fallback": "Oi! Como está indo o uso por aqui? Se quiser, eu importo sua lista de contatos."
+    },
+    {
+      "day": 14,
+      "channel": "email",
+      "template": "Resumo simples: você gerou [N] textos prontos e copiou [M]. Cada um poupou o tempo de reescrever a mesma resposta. Quer modelos para outro assunto que aparece muito aí?",
+      "fallback": "Oi! Quer que eu prepare modelos para outro assunto que aparece muito aí?"
+    },
+    {
+      "day": 21,
+      "channel": "whatsapp_draft",
+      "template": "Passando pra ver se está leve. Se alguma tela estiver complicada, me mande um print que eu simplifico pra você. Sem custo.",
+      "fallback": null
+    },
+    {
+      "day": 30,
+      "channel": "email",
+      "template": "Parabéns pelo primeiro mês! Seu time economizou aproximadamente [Y] horas de digitação — número tirado do seu uso real. Vamos agendar 10 minutos para otimizar seu fluxo? Se não fizer sentido, tudo bem, me avise.",
+      "fallback": "Parabéns pelo primeiro mês! Vamos agendar 10 minutos para otimizar seu fluxo? Se não fizer sentido, tudo bem, me avise."
+    }
+  ]
+}
